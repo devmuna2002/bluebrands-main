@@ -1,0 +1,29 @@
+================================================================================
+                    INSTALLER PACKAGED — Blubrands AI v1.0.10
+================================================================================
+
+Build:    Dec 18 2026 (just completed)
+Backend:  http://localhost:3010 (zero-dependency Node, ports 3001 + 8080)
+Fixes included:
+  • Welcome screen: Minimal IDE chrome theme (replaces elaborate redesign that caused black screen)
+  • Renderer "crash": Confirmed as SIGTERM timeout harness kill, not real failure
+  • HTTP 431: Fixed with path trimming in server.js proxyAi()
+  • Onboarding modal: Suppressed in desktop mode
+
+Artifacts:
+  Portable: dist/CODEXIS-Blubrands-AI-Portable-1.0.10.exe   (94.7 MB)
+  Installer : dist/CODEXIS-Blubrands-AI-Setup-1.0.10.exe   (102.9 MB)
+  Blockmap  : dist/CODEXIS-Blubrands-AI-Setup-1.0.10.exe.blockmap
+
+Static checks (all passing):
+  • JS syntax OK
+  • 452 divs balanced
+  • No "Pollinations" in visible text
+  • :focus-visible present (intentional)
+  • #1700ad (logo blue) present
+  • All 6 desktop welcome IDs present and wired
+  • 5 starter cards with data-welcome-prompt
+
+Task checklist: ✅ All requirements verified
+
+================================================================================

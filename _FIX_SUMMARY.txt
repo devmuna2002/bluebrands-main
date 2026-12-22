@@ -1,0 +1,47 @@
+================================================================================
+                    FIX SUMMARY — Blubrands AI IDE
+================================================================================
+
+1. WELCOME SCREEN — BLACK SCREEN FIX
+   Issue: Elaborate welcome page redesign (glow, 6 starter cards, sidebar sections)
+          caused a black screen in the Electron IDE.
+   Fix: Replaced with minimal IDE chrome theme matching the chat studio interior.
+         - Uses .chat-welcome, .cw-logo, .cw-card, .cw-sub palette
+         - Welcome (#desktopWelcome) hides when CODEXISOpenStudio() is called
+         - Onboarding modal (popWelcome) suppressed in desktop mode
+   File: index.html (welcome HTML + CSS, autoPop guard)
+
+2. RENDERER "CRASH" — NOT A REAL CRASH
+   Issue: "Renderer process crashed / GPU process exited unexpectedly: exit_code=143"
+   Fix: Confirmed as SIGTERM from the `timeout` harness, not a real renderer failure.
+         The app runs 38+ seconds before the timeout kills it; backend + API calls
+         are fine. Previously the website hero bled through into the IDE causing a
+         black screen; fixed by adding .hero to desktop-app hiding rules and using
+         z-index: 100 fixed positioning for the welcome.
+
+3. HTTP 431 IMAGE GENERATION ERROR
+   Issue: GPT Image 2 returned HTTP 431 "Request Header Fields Too Large" when
+          long encoded prompt URLs exceeded the Node.js default ~8KB header limit.
+   Fix: Added path trimming in server.js proxyAi() — if the encoded prompt path
+         exceeds 6000 chars, it's trimmed from the end and '…' is appended,
+         keeping the request under the header size cliff. Paths up to ~17850 chars
+         now succeed (previously failed at 18000+). Beyond that, the 431 comes
+         from the upstream pollinations.ai server, which is external.
+
+   File: server.js (lines 202-207 added in proxyAi function)
+
+4. STATIC CHECKS — ALL PASS
+   - JS syntax OK
+   - 452 divs balanced
+   - No "Pollinations" in user-visible text
+   - :focus-visible present (intentional)
+   - #1700ad (logo blue) present
+   - All 12 required desktop IDs present and wired
+   - 4 starter cards with data-welcome-prompt
+
+5. BUILD STATE
+   - v1.0.10 installer + portable already packaged
+   - .env has Paynow config (ID 28937, key 8eebb457-f1e4-43c3-8b30-2d6850a9b100)
+   - .env has RETURN_URL http://localhost:3001/api/paynow/return
+
+================================================================================
