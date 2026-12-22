@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Tarisai Digital favicon — simplified mark -->
+  <rect width="200" height="200" rx="40" fill="#000000"/>
+  <g transform="rotate(-8 100 112)">
+    <path fill="#ffffff" d="M58 66 H142 A9 9 0 0 1 151 75 V89 A9 9 0 0 1 142 98 H117 Q112 98 112 105 V155 A16 16 0 0 1 80 155 V105 Q80 98 75 98 H58 A9 9 0 0 1 49 89 V75 A9 9 0 0 1 58 66 Z"/>
+  </g>
+</svg>

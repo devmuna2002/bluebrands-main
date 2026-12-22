@@ -1,0 +1,157 @@
+'use strict';
+const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+const ICON = path.join(ROOT, 'assets', 'icons', 'bluebrands-codexis-512.png');
+const DESKTOP_PORT = 3010;
+const DESKTOP_PAGE = `http://127.0.0.1:${DESKTOP_PORT}/index.html?desktop=1`;
+let mainWindow = null;
+const approvedProjectRoots = new Set();
+const TEXT_EXTS = new Set(['.js','.jsx','.ts','.tsx','.json','.html','.css','.scss','.md','.txt','.py','.java','.go','.rs','.cs','.php','.sql','.yaml','.yml','.toml','.xml','.svg','.sh','.ps1']);
+const IMAGE_MIME = { '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp' };
+const SKIP_DIRS = new Set(['node_modules','.git','.next','dist','build','coverage','.cache','.venv','vendor']);
+
+function isInside(root, target) {
+    const rel = path.relative(root, target);
+    return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
+}
+function readApprovedFile(target) {
+    let real;
+    try { real = fs.realpathSync(target); } catch (e) { throw new Error('File no longer exists.'); }
+    const root = [...approvedProjectRoots].find(r => isInside(r, real));
+    if (!root || !isInside(root, real)) throw new Error('Choose a file inside an opened project folder.');
+    const ext = path.extname(real).toLowerCase();
+    const stat = fs.statSync(real);
+    if (!stat.isFile()) throw new Error('Select a file, not a folder.');
+    if (IMAGE_MIME[ext]) {
+        if (stat.size > 4 * 1024 * 1024) throw new Error('Image files must be under 4 MB.');
+        return { name: path.basename(real), path: real, kind: 'image', data: 'data:' + IMAGE_MIME[ext] + ';base64,' + fs.readFileSync(real).toString('base64') };
+    }
+    if (!TEXT_EXTS.has(ext)) throw new Error('This file type is not supported as prompt context.');
+    if (stat.size > 1024 * 1024) throw new Error('Text/code files must be under 1 MB.');
+    return { name: path.basename(real), path: real, kind: 'text', text: fs.readFileSync(real, 'utf8') };
+}
+function listProjectFiles(root) {
+    const out = []; let truncated = false;
+    function walk(dir, depth) {
+        if (depth > 5 || out.length >= 400) { truncated = true; return; }
+        let entries = [];
+        try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+        for (const ent of entries) {
+            if (out.length >= 400) { truncated = true; break; }
+            if (ent.name.startsWith('.') || SKIP_DIRS.has(ent.name)) continue;
+            const full = path.join(dir, ent.name);
+            try {
+                if (ent.isSymbolicLink()) continue;
+                if (ent.isDirectory()) walk(full, depth + 1);
+                else if (ent.isFile() && (TEXT_EXTS.has(path.extname(ent.name).toLowerCase()) || IMAGE_MIME[path.extname(ent.name).toLowerCase()])) {
+                    const st = fs.statSync(full); if (st.size <= 4 * 1024 * 1024) out.push({ name: path.relative(root, full), path: full, kind: IMAGE_MIME[path.extname(ent.name).toLowerCase()] ? 'image' : 'text', size: st.size });
+                }
+            } catch (e) {}
+        }
+    }
+    walk(root, 0); return { files: out, truncated };
+}
+function showNativeOpenDialog(options) {
+    return mainWindow ? dialog.showOpenDialog(mainWindow, options) : dialog.showOpenDialog(options);
+}
+function installDesktopFileIPC() {
+    ipcMain.handle('codexis:open-folder', async () => {
+        const result = await showNativeOpenDialog({ title: 'Open project folder', properties: ['openDirectory'] });
+        if (result.canceled || !result.filePaths[0]) return null;
+        const root = fs.realpathSync(result.filePaths[0]); approvedProjectRoots.add(root);
+        return Object.assign({ name: path.basename(root), path: root }, listProjectFiles(root));
+    });
+    ipcMain.handle('codexis:open-files', async () => {
+        const result = await showNativeOpenDialog({ title: 'Open files', properties: ['openFile','multiSelections'], filters: [{ name: 'Code, text and images', extensions: [...TEXT_EXTS].map(x => x.slice(1)).concat(['png','jpg','jpeg','webp']) }] });
+        if (result.canceled) return [];
+        return result.filePaths.slice(0, 5).map(file => {
+            const real = fs.realpathSync(file); approvedProjectRoots.add(path.dirname(real)); return readApprovedFile(real);
+        });
+    });
+    ipcMain.handle('codexis:read-project-file', async (_event, target) => {
+        if (typeof target !== 'string' || target.length > 2048) throw new Error('Invalid project file path.');
+        return readApprovedFile(target);
+    });
+}
+
+function startBackend() {
+    // Host the zero-dependency API in Electron's main process. Keep app data
+    // outside app.asar so account and usage writes survive upgrades.
+    process.env.PORT = String(DESKTOP_PORT);
+    process.env.LEGACY_PORT = '0';
+    const dataDir = path.join(app.getPath('userData'), 'data');
+    const dbFile = path.join(dataDir, 'db.json');
+    fs.mkdirSync(dataDir, { recursive: true });
+    if (!fs.existsSync(dbFile)) {
+        try { fs.copyFileSync(path.join(app.getAppPath(), 'data', 'db.json'), dbFile); }
+        catch (e) { fs.writeFileSync(dbFile, JSON.stringify({ users: {}, sessions: {}, usage: {}, payments: [] }, null, 2)); }
+    }
+    process.env.BLUBRANDS_DATA_DIR = dataDir;
+    try { require(path.join(app.getAppPath(), 'server.js')); }
+    catch (e) { console.error('[backend] cannot start:', e && e.stack || e); }
+}
+
+function waitForServer(url, attempts = 40) {
+    return new Promise((resolve, reject) => {
+        const check = () => {
+            fetch(url).then(r => r.ok ? resolve() : (attempts-- > 0 ? setTimeout(check, 150) : reject(new Error('Server unavailable'))))
+                .catch(() => attempts-- > 0 ? setTimeout(check, 150) : reject(new Error('Server unavailable')));
+        };
+        check();
+    });
+}
+
+async function createWindow() {
+    startBackend();
+    await waitForServer(DESKTOP_PAGE).catch(e => console.error('[backend] startup timeout:', e.message));
+
+    mainWindow = new BrowserWindow({
+        width: 1440,
+        height: 900,
+        minWidth: 390,
+        minHeight: 650,
+        fullscreen: false,
+        fullscreenable: false,
+        title: 'CODEXIS · Blubrands AI',
+        icon: ICON,
+        backgroundColor: '#050507',
+        autoHideMenuBar: true,
+        webPreferences: {
+            preload: path.join(__dirname, 'desktop-preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+            devTools: !app.isPackaged
+        }
+    });
+
+    mainWindow.maximize();
+    console.log('[app] window created', new Date().toISOString());
+    mainWindow.loadURL(DESKTOP_PAGE);
+    mainWindow.webContents.on('did-finish-load', () => console.log('[app] page loaded', new Date().toISOString()));
+
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+        return { action: 'deny' };
+    });
+
+    mainWindow.on('closed', () => { mainWindow = null; });
+
+    // Diagnostics: surface renderer console errors and the exact crash reason.
+    mainWindow.webContents.on('console-message', (_e, level, message, line, sourceId) => {
+        const isErr = level === 'error' || level === 'warning' || level >= 3;
+        if (isErr) console.error('[renderer]', String(level), message, '(' + sourceId + ':' + line + ')');
+    });
+    mainWindow.webContents.on('render-process-gone', (_e, details) => {
+        console.error('[renderer-gone]', new Date().toISOString(), JSON.stringify(details));
+    });
+}
+
+app.whenReady().then(() => { installDesktopFileIPC(); return createWindow(); });
+app.on('window-all-closed', () => app.quit());
+app.on('before-quit', () => {
+    // The local API server shares this process and exits with the desktop app.
+});
+app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

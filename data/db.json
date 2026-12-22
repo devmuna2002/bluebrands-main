@@ -1,0 +1,222 @@
+{
+ "users": {
+  "test@blubrands.ai": {
+   "id": "u_794d4fd57d12afec",
+   "email": "test@blubrands.ai",
+   "name": "Test User",
+   "salt": "883ac912594f9fc9b9f36ae9c71e848e",
+   "hash": "30eda6e670031c74865d2c75ea4baa4072d449b57293d3b6ceacccc808124a9f79be3c30e1a07ca67a45b8342cd5ce8e0fef81f37415cd215c09ff9fef68e872",
+   "plan": "starter",
+   "createdAt": 1797492585162,
+   "paidUntil": 0
+  },
+  "studio@blubrands.ai": {
+   "id": "u_76acce8458a063d7",
+   "email": "studio@blubrands.ai",
+   "name": "studio",
+   "salt": "bba7bce02d4b293ea07773bd0b391a6c",
+   "hash": "8a917ecbe1084bc8fe94ae64612da70317074c49b97953f1b8a046db65ff2c120e6eed0a0a348e8be707969669bfbb9d84486c68c92147745c1c4386481bdace",
+   "plan": "starter",
+   "createdAt": 1797492854918,
+   "paidUntil": 0
+  },
+  "probe1@example.com": {
+   "id": "u_cabafe68bafad207",
+   "email": "probe1@example.com",
+   "name": "probe",
+   "salt": "0d74f121d0fcf2b8ff125dfa16ba7b45",
+   "hash": "a362fa5f74cbf0331b552e4ab74257c957d8a8256495e136f2b7fa42c3f2f3eaba858fd07bf14ea3bd314b2b28e0fbac796b8b0f58206bd0743b2b4879a2a2eb",
+   "plan": "starter",
+   "createdAt": 1797497915153,
+   "paidUntil": 0
+  },
+  "munasheantonio1@gmail.com": {
+   "id": "u_9edefbdda00f8813",
+   "email": "munasheantonio1@gmail.com",
+   "name": "munasheantonio1",
+   "salt": "2c52cad49f92ed3374edbd61ad95404b",
+   "hash": "804162911d4cc496f5f01380e1a417048b904e9a4fff2c4829583c58e01535a863b05389f213f9107dbf5b9f6127e231cf78595770e423d4a6f4d60516af5332",
+   "plan": "paid",
+   "createdAt": 1797531078151,
+   "paidUntil": 1800451901493
+  },
+  "lix-autotest@blubrands.local": {
+   "id": "u_46d5c17c0272f93b",
+   "email": "lix-autotest@blubrands.local",
+   "name": "LIX User",
+   "salt": "04e9d7b5bff384b1b62b2d96d2540130",
+   "hash": "5b7c5d0f189dcee486db332456c9ccee570254c4281322428006bc352e21a18f3f8374dc028d90e2df0cb6e4a22d0fc6900948593370758e8da5914da0610e73",
+   "plan": "starter",
+   "createdAt": 1797760078669,
+   "paidUntil": 0
+  },
+  "lix-vpdm0k47mxvnjnmp@blubrands.local": {
+   "id": "u_4f3ab13e95d362ce",
+   "email": "lix-vpdm0k47mxvnjnmp@blubrands.local",
+   "name": "LIX User",
+   "salt": "f68a7da63333bcb101b48a3b16383bc6",
+   "hash": "3888a5a47c2872e1defa47d4181b5ceda4ef89b6806e8eb8c6f4bb42d8e193f5cb319fd411b496ca6197b9b9fcb20b0d90f232bedfb49679fbcf3706acf9407f",
+   "plan": "starter",
+   "createdAt": 1797765210843,
+   "paidUntil": 0
+  }
+ },
+ "sessions": {
+  "b936f93277caa8123e05a2dee5547bd14fb6c3512458d7497eb2b809f8c466c5": {
+   "userId": "munasheantonio1@gmail.com",
+   "exp": 1800566293507
+  }
+ },
+ "usage": {
+  "2026-12-22": {
+   "u_9edefbdda00f8813": {
+    "chat": 5,
+    "image": 3,
+    "video": 0
+   }
+  }
+ },
+ "payments": [
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSKBC9194C4C056",
+   "paynowRef": "",
+   "plan": "Creator",
+   "amount": 9,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797572601541,
+   "expiresAt": 1797745401541
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSK8NGIB8D52286",
+   "paynowRef": "",
+   "plan": "Studio",
+   "amount": 19,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797572476098,
+   "expiresAt": 1797745276098
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSK3YDK1FF6D1B3",
+   "paynowRef": "",
+   "plan": "Creator",
+   "amount": 9,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797572256968,
+   "expiresAt": 1797745056968
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSK3C7BB3B51A86",
+   "paynowRef": "",
+   "plan": "Studio",
+   "amount": 19,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797572228234,
+   "expiresAt": 1797745028234
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSJZUFB01BC1658",
+   "paynowRef": "",
+   "plan": "Studio",
+   "amount": 19,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797572065223,
+   "expiresAt": 1797744865223
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSJYJWP203371A6",
+   "paynowRef": "",
+   "plan": "Creator",
+   "amount": 9,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797572004937,
+   "expiresAt": 1797744804937
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSJXZXJ1362255D",
+   "paynowRef": "",
+   "plan": "Studio",
+   "amount": 19,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797571979047,
+   "expiresAt": 1797744779047
+  },
+  {
+   "userId": "u_76acce8458a063d7",
+   "reference": "BBMXSI60OG7A8A8731",
+   "paynowRef": "PW123",
+   "plan": "Creator",
+   "amount": 9,
+   "method": "ecocash",
+   "status": "PAID",
+   "at": 1797568994033,
+   "expiresAt": 1797741794033,
+   "confirmedAt": 1797569051239,
+   "paidUntil": 1800161051239
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSI1WFB224D4D7F",
+   "paynowRef": "",
+   "plan": "Creator",
+   "amount": 9,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797568801895,
+   "expiresAt": 1797741601895
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXSI0XVT63643440",
+   "paynowRef": "",
+   "plan": "Studio",
+   "amount": 19,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797568757129,
+   "expiresAt": 1797741557129
+  },
+  {
+   "userId": "u_76acce8458a063d7",
+   "reference": "BBMXSI0JYK75E75B90",
+   "paynowRef": "",
+   "plan": "Creator",
+   "amount": 9,
+   "method": "ecocash",
+   "status": "PENDING",
+   "at": 1797568739086,
+   "expiresAt": 1797741539086
+  },
+  {
+   "userId": "u_9edefbdda00f8813",
+   "reference": "BBMXRXHRMWPWW",
+   "paynowRef": "PN34271754",
+   "plan": "Creator",
+   "amount": 9,
+   "status": "SUCCESS",
+   "at": 1797534271754
+  },
+  {
+   "userId": "u_76acce8458a063d7",
+   "reference": "BBTESTPAID",
+   "paynowRef": "PN777001",
+   "plan": "Creator",
+   "amount": 9,
+   "status": "SUCCESS",
+   "at": 1797493108092
+  }
+ ]
+}

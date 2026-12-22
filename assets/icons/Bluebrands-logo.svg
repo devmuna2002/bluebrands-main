@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Tarisai Digital — construction grid logo -->
+  <rect width="200" height="200" fill="#000000"/>
+
+  <!-- construction guides -->
+  <g stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" fill="none">
+    <path d="M65 0V200M95 0V200M120 0V200M150 0V200"/>
+    <path d="M0 68H200M0 84H200M0 132H200M0 168H200"/>
+    <circle cx="98" cy="118" r="56"/>
+    <path d="M14 194 L190 18"/>
+  </g>
+
+  <!-- highlight circles on the bar terminals -->
+  <g stroke="#5b8cff" stroke-opacity="0.55" stroke-width="1.4" fill="none">
+    <circle cx="62" cy="86" r="19"/>
+    <circle cx="140" cy="78" r="21"/>
+  </g>
+
+  <!-- dimensions -->
+  <g stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" fill="none">
+    <!-- 45° arc between baseline and diagonal -->
+    <path d="M166 68 A26 26 0 0 0 158.4 49.6"/>
+    <!-- 2r vertical dimension -->
+    <path d="M172 68V132M167 68H177M167 132H177"/>
+    <!-- r horizontal dimension -->
+    <path d="M85 180H115M85 175V185M115 175V185"/>
+  </g>
+  <g fill="#ffffff" fill-opacity="0.85" font-family="Inter, Arial, sans-serif" font-size="11">
+    <text x="164" y="56">45°</text>
+    <text x="177" y="104">2r</text>
+    <text x="96" y="196" text-anchor="middle">r</text>
+  </g>
+
+  <!-- the T mark -->
+  <g transform="rotate(-8 100 112)">
+    <path fill="#ffffff" d="M58 66 H142 A9 9 0 0 1 151 75 V89 A9 9 0 0 1 142 98 H117 Q112 98 112 105 V155 A16 16 0 0 1 80 155 V105 Q80 98 75 98 H58 A9 9 0 0 1 49 89 V75 A9 9 0 0 1 58 66 Z"/>
+  </g>
+</svg>

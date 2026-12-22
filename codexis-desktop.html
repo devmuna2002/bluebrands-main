@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CODEXIS — Blubrands AI</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+:root{--blue:#1700ad;--blue2:#2a12cf;--bg:#08080b;--panel:#101014;--line:rgba(255,255,255,.09);--text:#f7f7fb;--muted:#9b9baa}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{overflow:hidden;background:var(--bg);color:var(--text);font:16px/1.45 Inter,Segoe UI,Arial,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer}.app{height:100%;display:grid;grid-template-columns:272px 1fr}
+.gen-bubble{width:min(680px,82%);min-width:260px}.gen-top{display:flex;align-items:center;gap:9px;color:#e8e8ee;font-size:13px;margin-bottom:10px}.dots{display:flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:#a99cff;animation:pulse 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes pulse{0%,100%{opacity:.25;transform:scale(.75)}50%{opacity:1;transform:scale(1)}}.gen-progress{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.gen-progress i{display:block;width:6%;height:100%;border-radius:99px;background:linear-gradient(90deg,#1700ad,#7466ff);transition:width .35s ease}.gen-text{margin-top:10px;white-space:pre-wrap}.sidebar{display:flex;flex-direction:column;padding:18px 12px;background:#0d0d11;border-right:1px solid var(--line)}.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}.brand img{width:36px;height:36px}.brand b{font-size:15px}.new-chat{height:46px;border:0;border-radius:12px;background:#1700ad;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.history-head{display:flex;justify-content:space-between;align-items:center;padding:18px 8px 8px;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase}.history{flex:1;overflow:auto}.history-item{width:100%;border:0;background:transparent;color:#ddd;padding:10px 10px;border-radius:10px;text-align:left;display:block}.history-item:hover,.history-item.active{background:#17171d}.history-item b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.history-item span{display:block;color:var(--muted);font-size:11px;margin-top:3px}.account{border-top:1px solid var(--line);padding-top:10px}.account button{width:100%;border:0;background:transparent;color:#ddd;padding:10px;text-align:left;border-radius:10px}.account button i{margin-right:8px}.main{min-width:0;display:flex;flex-direction:column}.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line)}.topbar b{font-size:14px}.topbar-actions{display:flex;gap:8px}.icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:#121217;color:#fff}.view{flex:1;min-height:0;position:relative}.welcome,.chat,.auth{height:100%}.welcome{display:flex;align-items:center;justify-content:center;text-align:center;padding:40px}.welcome-inner{width:min(760px,100%)}.welcome-logo{width:72px;height:72px}.welcome h1{font-size:clamp(32px,5vw,58px);line-height:1.05;margin:18px 0 10px}.welcome p{color:var(--muted);margin:0 auto 28px;max-width:580px}.welcome-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.welcome-grid button{min-height:92px;border:1px solid var(--line);border-radius:16px;background:#101014;color:#fff;padding:14px;text-align:left}.welcome-grid button i{display:block;color:#aaa;font-size:20px;margin-bottom:8px}.welcome-grid button b{font-size:14px}.composer-wrap{width:min(850px,calc(100% - 40px));position:absolute;left:50%;bottom:18px;transform:translateX(-50%)}.composer{min-height:58px;background:#15151b;border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 14px;display:flex;align-items:flex-end;gap:8px}.composer textarea{resize:none;flex:1;height:40px;max-height:120px;border:0;outline:0;background:transparent;color:#fff;padding:8px}.send{width:40px;height:40px;border:0;border-radius:11px;background:#1700ad;color:#fff}.auth{display:none;align-items:center;justify-content:center;padding:32px}.auth-card{width:min(420px,100%);text-align:center}.auth-card img{width:60px;height:60px}.auth-card h2{font-size:34px;margin:12px 0 4px}.auth-card>p{color:var(--muted);margin:0 0 22px}.tabs{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px;background:#101014;border-radius:12px;padding:4px}.tabs button{border:0;background:transparent;color:var(--muted);height:38px;border-radius:9px}.tabs button.active{background:#201f29;color:#fff}.auth input{width:100%;height:48px;margin:7px 0;border:1px solid var(--line);border-radius:11px;background:#101014;color:#fff;padding:0 14px}.auth-submit{width:100%;height:48px;border:0;border-radius:11px;background:#1700ad;color:#fff;font-weight:700;margin-top:8px}.auth-msg{min-height:22px;color:#f6a;color:var(--muted);font-size:13px;margin-top:8px}.chat{display:none}.chat-list{height:calc(100% - 96px);overflow:auto;padding:24px max(24px,calc((100% - 850px)/2))}.message{display:flex;margin:10px 0}.message.user{justify-content:flex-end}.bubble{max-width:min(720px,82%);padding:12px 14px;border-radius:16px;background:#15151b}.message.user .bubble{background:#1700ad}.collapsed .app{grid-template-columns:64px 1fr}.collapsed .sidebar{padding-inline:8px}.collapsed .brand b,.collapsed .history-head,.collapsed .history,.collapsed .account span{display:none}.collapsed .new-chat span{display:none}.collapsed .new-chat{font-size:20px}@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:absolute;z-index:20;width:min(280px,86vw);height:100%;transform:translateX(-100%);box-shadow:18px 0 40px #000}.app.show-history .sidebar{transform:translateX(0)}.welcome-grid{grid-template-columns:1fr}.welcome{padding:22px}.welcome-grid button{min-height:74px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside class="sidebar">
+  <div class="brand"><img src="assets/icons/bluebrands-codexis-512.png" alt=""><b>CODEXIS</b></div>
+  <button class="new-chat" id="newChat"><i class="bi bi-plus-lg"></i><span>New chat</span></button>
+  <div class="history-head"><span>History</span><span id="historyCount">0</span></div>
+  <div class="history" id="history"></div>
+  <div class="account"><button id="accountBtn"><i class="bi bi-person-circle"></i><span id="accountName">Sign in</span></button></div>
+</aside>
+<main class="main">
+  <header class="topbar"><button class="icon-btn" id="historyBtn" title="Toggle history"><i class="bi bi-layout-sidebar"></i></button><b id="chatTitle">CODEXIS</b><div class="topbar-actions"><button class="icon-btn" id="accountIcon" title="Account"><i class="bi bi-person"></i></button></div></header>
+  <section class="view">
+    <div class="welcome" id="welcome">
+      <div class="welcome-inner"><img class="welcome-logo" src="assets/icons/bluebrands-codexis-512.png" alt=""><h1>What can we build?</h1><p>Start a new conversation or continue one from your history.</p>
+        <div class="welcome-grid">
+          <button data-prompt="Help me build a polished website"><i class="bi bi-window"></i><b>Build a website</b></button>
+          <button data-prompt="Help me plan and create a mobile app"><i class="bi bi-phone"></i><b>Create an app</b></button>
+          <button data-prompt="Help me write and design a marketing flier"><i class="bi bi-image"></i><b>Design a flier</b></button>
+        </div>
+      </div>
+      <div class="composer-wrap"><div class="composer"><textarea id="welcomePrompt" rows="1" placeholder="Ask CODEXIS anything…"></textarea><button class="send" id="welcomeSend"><i class="bi bi-arrow-up"></i></button></div></div>
+    </div>
+
+    <div class="auth" id="auth">
+      <div class="auth-card"><img src="assets/icons/bluebrands-codexis-512.png" alt=""><h2 id="authTitle">Welcome back</h2><p id="authSub">Sign in to keep your conversations in history.</p>
+        <div class="tabs"><button class="active" id="loginTab">Sign in</button><button id="signupTab">Create account</button></div>
+        <input id="nameInput" placeholder="Name" style="display:none"><input id="emailInput" type="email" placeholder="Email"><input id="passInput" type="password" placeholder="Password">
+        <button class="auth-submit" id="authSubmit">Continue</button><div class="auth-msg" id="authMsg"></div>
+      </div>
+    </div>
+
+    <div class="chat" id="chat"><div class="chat-list" id="chatList"></div><div class="composer-wrap"><div class="composer"><textarea id="chatPrompt" rows="1" placeholder="Message CODEXIS…"></textarea><button class="send" id="chatSend"><i class="bi bi-arrow-up"></i></button></div></div></div>
+  </section>
+</main>
+</div>
+<script src="codexis-desktop.js"></script>
+</body>
+</html>

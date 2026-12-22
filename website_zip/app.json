@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "LIX",
+    "slug": "lix-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "lix",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.blubrands.lix",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "LIX uses the microphone so you can talk to it and it will take notes.",
+        "NSSpeechRecognitionUsageDescription": "LIX uses speech recognition to turn your voice into text.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSLocalNetworkUsageDescription": "LIX looks for its server on your Wi-Fi network so it can connect automatically."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#f2e9ff"
+      },
+      "package": "ai.blubrands.lix",
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-image-picker",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow LIX to use the microphone so you can talk to it.",
+          "speechRecognitionPermission": "Allow LIX to turn your speech into text."
+        }
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#f2e9ff"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "",
+      "note": "Talks to our Blubrands AI backend (server.js). Leave apiUrl empty while testing (auto-detected from Expo). For a published app put your HTTPS server here, e.g. https://api.yourdomain.com"
+    }
+  }
+}

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services — Blubrands Ai</title>
+    <meta name="description" content="Software development, AI, web and mobile apps, hosting, branding and IT support from Blubrands Ai &amp; BlueBrands Zimbabwe.">
+    <link rel="icon" href="assets/icons/bluebrands-cozw-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/bluebrands-cozw-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --bg: #050507;
+            --bg-2: #08080c;
+            --bg-3: #0b0b10;
+            --surface: rgba(15, 15, 20, 0.84);
+            --surface-solid: #0e0e13;
+            --ink: #fafafa;
+            --ink-2: #a1a1aa;
+            --ink-3: #71717a;
+            --silver: #d4d4d8;
+            --line: rgba(255, 255, 255, 0.08);
+            --line-2: rgba(255, 255, 255, 0.16);
+            --line-3: rgba(255, 255, 255, 0.28);
+            --ease: cubic-bezier(.32, .72, 0, 1);
+            --ela: cubic-bezier(.34, 1.56, .64, 1);
+            --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+            --w: 1180px;
+            color-scheme: dark;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 150px; background: var(--bg); }
+        @media (min-width: 1024px) { html { scroll-snap-type: y proximity; } }
+        body {
+            margin: 0;
+            background: var(--bg) radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px) center top / 22px 22px;
+            color: var(--ink);
+            font: 16px/1.55 var(--font);
+            letter-spacing: -.006em;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: clip;
+            min-height: 100vh;
+        }
+        @media (max-width: 640px) { body { background-size: 18px 18px; } }
+        h1, h2, h3, h4, p { margin: 0; font-weight: inherit; }
+        a { color: inherit; text-decoration: none; }
+        button, input, select { font: inherit; color: inherit; }
+        button { background: none; border: 0; padding: 0; cursor: pointer; }
+        input:not([type="checkbox"]):not([type="radio"]), textarea, select, fieldset, iframe { border: none; }
+        img, svg { display: block; max-width: 100%; }
+        ::selection { background: #fff; color: #050507; }
+        :focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 3px; border-radius: 10px; }
+        .wrap { width: 100%; max-width: calc(var(--w) + 48px); margin: 0 auto; padding: 0 24px; }
+
+        .lp-spot {
+            position: fixed; left: -220px; top: -220px; width: 440px; height: 440px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.065), transparent 68%);
+            pointer-events: none; z-index: 0; opacity: 0; transition: opacity .5s ease; will-change: transform;
+        }
+        .lp-spot.on { opacity: 1; }
+        #progressBar {
+            position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+            background: linear-gradient(90deg, rgba(255,255,255,.3), #ffffff, rgba(255,255,255,.5));
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+            z-index: 200; transition: width .08s linear;
+        }
+
+        .eb { display: inline-flex; align-items: center; gap: .5em; font: 600 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--silver); }
+        .eb::before { content: "["; color: var(--ink-3); } .eb::after { content: "]"; color: var(--ink-3); }
+        .gt {
+            background: linear-gradient(100deg, #ffffff 15%, #8f94a3 50%, #ffffff 85%);
+            background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
+            color: transparent; -webkit-text-fill-color: transparent; padding-bottom: .06em;
+            animation: gt 7s ease-in-out infinite;
+        }
+        @keyframes gt { 50% { background-position: 100% 0; } }
+        .rv { opacity: 0; transform: translateY(24px); transition: opacity .85s var(--ease), transform .85s var(--ease); }
+        .rv.in { opacity: 1; transform: none; }
+
+        /* Weltrade-Style Full-Page Sections & Smoked Glass Floating Rail */
+        .wt-page {
+            position: relative;
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 96px 0 88px;
+            scroll-snap-align: start;
+
+            overflow-x: clip;
+        }
+        .wt-page::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1.2px);
+            background-size: 22px 22px; opacity: .55;
+            -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 18%, transparent 90%);
+            mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 18%, transparent 90%);
+        }
+        .wt-page::after {
+            content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+            pointer-events: none;
+        }
+        .wt-page > .wrap { position: relative; z-index: 1; }
+        .wt-tone-a { background: radial-gradient(880px 460px at 18% 12%, rgba(255, 255, 255, 0.035), transparent 65%), var(--bg); }
+        .wt-tone-b { background: radial-gradient(900px 480px at 82% 16%, rgba(255, 255, 255, 0.04), transparent 65%), var(--bg-2); }
+        .wt-tone-c { background: radial-gradient(840px 460px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%), var(--bg-3); }
+        @media (max-width: 960px) { .wt-page { min-height: auto; padding: 72px 0; } }
+
+        .wt-rail {
+            position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 85;
+            display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 7px; border-radius: 999px;
+            background: rgba(12, 12, 16, 0.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+        }
+        .wt-rail-count { font: 600 10px/1 var(--mono); color: #fff; padding: 3px 0 5px;  width: 100%; text-align: center; }
+        .wt-rail-dots { display: flex; flex-direction: column; gap: 7px; padding: 2px 0; }
+        .wt-dot { position: relative; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; }
+        .wt-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); transition: transform .25s var(--ela), background .25s, box-shadow .25s; }
+        .wt-dot:hover::before { background: rgba(255, 255, 255, 0.75); transform: scale(1.25); }
+        .wt-dot.on::before { width: 8px; height: 8px; background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.55); }
+        .wt-dot span {
+            position: absolute; right: calc(100% + 12px); top: 50%; transform: translateY(-50%) translateX(6px);
+            padding: 5px 10px; border-radius: 8px; background: #121218;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+            color: var(--ink); font: 600 11.5px/1 var(--mono); white-space: nowrap;
+            opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+        }
+        .wt-dot:hover span { opacity: 1; transform: translateY(-50%) translateX(0); }
+        .wt-step-btn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); background: rgba(255, 255, 255, 0.05); font-size: 11px; transition: background .2s, color .2s; }
+        .wt-step-btn:hover { background: #1700ad; color: #ffffff; }
+        @media (max-width: 1180px) { .wt-rail { display: none; } }
+
+        /* Signature kwop.io White Pill CTA */
+        .cta {
+            --h: 58px; --mx: 0px; --my: 0px; --ps: 1; position: relative; isolation: isolate;
+            display: inline-flex; align-items: center; justify-content: center; gap: 15px;
+            height: var(--h); padding: 0 8px 0 26px; border-radius: 999px;
+            color: #ffffff; font: 600 16px/1 var(--font); letter-spacing: -.012em; white-space: nowrap;
+            transform: translate3d(var(--mx), var(--my), 0) scale(var(--ps)); transition: transform .4s var(--ela);
+        }
+        .cta::before {
+            content: ""; position: absolute; inset: -10px -14px; border-radius: inherit; z-index: -2;
+            background: radial-gradient(closest-side, rgba(66, 36, 235, 0.5), rgba(66, 36, 235, 0)); filter: blur(14px); opacity: .4; pointer-events: none;
+        }
+        .cta::after {
+            content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+            background: linear-gradient(180deg, #2a12cf 0%, #1700ad 100%);
+            box-shadow: 0 14px 36px -12px rgba(38, 10, 210, 0.65);
+        }
+        .cta:active { --ps: .96; transition-duration: .12s; }
+        .cta-ar {
+            position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+            background: #09090d; color: #fff; overflow: hidden; flex: none;
+        }
+        .cta-ar svg { position: absolute; width: 18px; height: 18px; transition: transform .45s var(--ease); }
+        .cta-ar svg + svg { transform: translateX(-170%); }
+        .cta:hover .cta-ar svg:first-child { transform: translateX(170%); }
+        .cta:hover .cta-ar svg + svg { transform: none; }
+        .cta-sm { --h: 40px; gap: 10px; padding: 0 5px 0 16px; font-size: 14px; }
+        .cta-sm .cta-ar { width: 30px; height: 30px; }
+        .cta-sm .cta-ar svg { width: 14px; height: 14px; }
+        .btn2 {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            height: 54px; padding: 0 22px; border-radius: 999px; font-weight: 600; font-size: 15px; color: #fff;
+            background: rgba(255, 255, 255, 0.05);  transition: background .25s, box-shadow .25s;
+        }
+        .btn2:hover { background: rgba(255, 255, 255, 0.12);  }
+
+        /* Floating Smoked Obsidian Glass Nav */
+        #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; padding: 14px 0; }
+        #nav .nav-in {
+            width: calc(100% - 32px); max-width: 1080px; margin: 0 auto; padding: 9px 10px 9px 18px;
+            border-radius: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            background: transparent;
+            transition: background .35s, -webkit-backdrop-filter .35s, backdrop-filter .35s;
+        }
+        /* blur layer behind the top bar once the page scrolls */
+        #nav.scrolled .nav-in {
+            background: rgba(12, 12, 16, 0.6);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            backdrop-filter: blur(18px) saturate(140%);
+        }
+        /* second floating bar — the nav links live in their own glass pill */
+        .nav-sub {
+            width: calc(100% - 32px); max-width: 1080px; margin: 8px auto 0; padding: 6px 14px;
+            border-radius: 999px; display: flex; align-items: center; justify-content: center;
+            background: rgba(12, 12, 16, 0.72);
+            -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+            box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+            transition: background .35s, box-shadow .35s;
+        }
+        #nav.scrolled .nav-sub {
+            background: rgba(9, 9, 12, 0.92);
+            box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.95);
+        }
+        .logo { display: inline-flex; align-items: center; gap: 10px; height: 36px; color: #fff; font-weight: 700; font-size: 16px; letter-spacing: -.03em; white-space: nowrap; }
+        .logo .lk { width: 32px; height: 32px; border-radius: 9px; overflow: hidden;  flex: none; }
+        .logo .lk img { width: 100%; height: 100%; object-fit: cover; }
+        .logo em { font-style: normal; color: var(--ink-2); font-weight: 600; }
+        .nav-links { display: flex; align-items: center; gap: 14px; list-style: none; margin: 0; padding: 0; }
+        .nav-links a { padding: 8px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); transition: color .2s, background .2s; }
+        .nav-links a:hover, .nav-links a.active { color: #fff; background: rgba(255, 255, 255, 0.1); }
+        .nav-r { display: flex; align-items: center; gap: 8px; }
+        .menu-btn { display: none; width: 38px; height: 38px; border-radius: 12px; place-items: center; color: #fff; font-size: 20px; background: rgba(255, 255, 255, 0.08); }
+
+        @media (max-width: 900px) {
+            .nav-sub { padding: 5px 8px; border-radius: 18px; }
+            .nav-links { flex-wrap: wrap; justify-content: center; gap: 3px 2px; }
+            .nav-links a { padding: 7px 10px; font-size: 13px; }
+        }
+
+        /* Complete Dark Hero */
+        .hero {
+            position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+            padding: 154px 0 96px; text-align: center; color: #fff; overflow: clip; scroll-snap-align: start;
+            background:
+                radial-gradient(900px 520px at 50% -10%, rgba(255, 255, 255, 0.08), transparent 65%),
+                #050507;
+        }
+        .hero::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1.3px);
+            background-size: 22px 22px;
+            -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 34%, #000 30%, transparent 95%);
+            mask-image: radial-gradient(ellipse 90% 80% at 50% 34%, #000 30%, transparent 95%);
+        }
+        .hero .wrap { position: relative; z-index: 1; }
+        .hero h1 { margin-top: 16px; font-size: clamp(38px, 5.4vw, 70px); font-weight: 800; line-height: 1.03; letter-spacing: -.046em; }
+        .hero h1 span { display: block; }
+        .hero p.sub { margin: 20px auto 0; max-width: 610px; font-size: 18px; color: var(--ink-2); line-height: 1.55; }
+        .hero-ctas { margin-top: 30px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+
+        .sec-h { text-align: center; max-width: 720px; margin: 0 auto 36px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .h2 { font-size: clamp(30px, 4vw, 48px); font-weight: 800; line-height: 1.06; letter-spacing: -.04em; color: #fff; }
+        .sub { color: var(--ink-2); font-size: 17px; }
+
+        /* Search + Filter Bar */
+        .svc-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; }
+        .svc-search {
+            width: 100%; max-width: 460px; display: flex; align-items: center; gap: 10px;
+            padding: 10px 16px; border-radius: 999px; background: var(--surface-solid);
+            box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.8);
+        }
+        .svc-search i { color: var(--silver); }
+        .svc-search input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 14.5px; color: #fff; }
+        .svc-search input::placeholder { color: var(--ink-3); }
+        .svc-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .svc-pill {
+            padding: 8px 15px; border-radius: 999px; font: 600 13px/1 var(--mono);
+            background: var(--surface-solid);  color: var(--ink-2);
+            transition: background .2s, color .2s;
+        }
+        .svc-pill:hover, .svc-pill.on { background: #1700ad; color: #ffffff; font-weight: 700; }
+        .service-row.hide { display: none; }
+
+        /* 12 Services grid */
+        .services-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .service-row {
+            display: grid; grid-template-columns: 44px 1fr auto; align-items: start; gap: 16px;
+            padding: 24px; border-radius: 22px; background: var(--surface);
+            box-shadow: 0 16px 34px -20px rgba(0, 0, 0, 0.85);
+            transition: box-shadow .25s, transform .25s var(--ease);
+        }
+        .service-row:hover { box-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.95); transform: translateY(-2px); }
+        .service-row .num { font: 700 13px/1 var(--mono); color: var(--ink-2); padding-top: 4px; }
+        .service-row h3 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 6px; color: #fff; }
+        .service-row p { font-size: 14.5px; color: var(--ink-2); line-height: 1.5; }
+        .svc-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .svc-qbtn {
+            padding: 6px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff;
+
+            font: 600 11.5px var(--mono); white-space: nowrap; transition: background .2s, color .2s;
+        }
+        .svc-qbtn:hover { background: #1700ad; color: #ffffff; }
+        .svc-link { font-size: 12px; font-family: var(--mono); color: var(--ink-3); }
+        .svc-link:hover { color: #fff; text-decoration: underline; }
+        @media (max-width: 820px) { .services-list { grid-template-columns: 1fr; } }
+
+        /* Work grid */
+        .work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+        .work-card {
+            display: flex; flex-direction: column; gap: 12px; padding: 26px; border-radius: 24px;
+            background: radial-gradient(85% 110% at 0% 0%, rgba(255, 255, 255, 0.06), transparent 55%), var(--surface);
+            box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.9);
+        }
+        .w-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #fff; font-size: 20px; color: #050507; }
+        .work-card h3 { font-size: 19px; font-weight: 700; color: #fff; }
+        .work-card p { font-size: 14.5px; color: var(--ink-2); line-height: 1.55; }
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
+        .tags span { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.06);  font: 600 12px var(--mono); color: var(--silver); }
+        @media (max-width: 880px) { .work-grid { grid-template-columns: 1fr; } }
+
+        /* 4-step process */
+        .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+        .step {
+            padding: 24px; border-radius: 22px; background: var(--surface);
+            box-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.9);
+        }
+        .step .n {
+            display: inline-block; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+            background: rgba(255, 255, 255, 0.08);  color: #fff; font: 600 12px var(--mono);
+        }
+        .step h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; color: #fff; }
+        .step p { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+        @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+
+        /* Brief Builder (.ce) */
+        .ce {
+            position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+            padding: 54px 28px; border-radius: 28px; color: #fff; overflow: hidden;
+            background: radial-gradient(70% 60% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 70%), #0d0d12;
+            box-shadow: 0 36px 80px -28px rgba(0, 0, 0, 0.95);
+        }
+        .ce::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1.2px); background-size: 18px 18px;
+        }
+        .ce > * { position: relative; }
+        .ce h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 800; letter-spacing: -.04em; }
+        .ce p { max-width: 540px; color: var(--ink-2); font-size: 16px; }
+        .brief-form {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+            width: 100%; max-width: 780px; margin: 10px 0 4px;
+        }
+        .brief-form input, .brief-form select {
+            padding: 11px 14px; border-radius: 12px; 
+            background: #050507; color: #fff; font-size: 14px; outline: none;
+        }
+        .brief-form input::placeholder { color: var(--ink-3); }
+        .brief-form option { background: #0d0d12; color: #fff; }
+        .brief-meta { font: 500 12.5px var(--mono); color: var(--silver); margin-bottom: 6px; }
+        @media (max-width: 720px) { .brief-form { grid-template-columns: 1fr; } }
+
+        /* Pure Black Footer */
+        .fs {  padding: 40px 0 0; overflow: hidden; background: #030304; }
+        .fs-in { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 16px 34px; }
+        .fs-left { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 28px; }
+        .fs .logo { color: #fff; }
+        .fs-tag, .fs-l a { font-size: 14px; color: var(--ink-3); }
+        .fs-l { display: flex; flex-wrap: wrap; gap: 12px 26px; }
+        .fs-l a:hover { color: #fff; }
+        .ft-wm {
+            margin-top: 34px; text-align: center;
+            font-size: clamp(46px, 12vw, 158px); font-weight: 800; line-height: .84; letter-spacing: -.06em;
+            color: rgba(255, 255, 255, 0.055); user-select: none; pointer-events: none;
+            -webkit-mask-image: linear-gradient(#000 25%, transparent 98%); mask-image: linear-gradient(#000 25%, transparent 98%);
+        }
+
+        .scroll-up {
+            position: fixed; left: 22px; bottom: 22px; z-index: 80; padding: 9px 14px; border-radius: 999px;
+            background: rgba(12, 12, 16, 0.94); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75);
+            color: #fff; font: 600 12px var(--mono); display: none; align-items: center; gap: 6px;
+        }
+        .scroll-up.show { display: inline-flex; }
+    </style>
+</head>
+<body>
+    <div class="lp-spot" id="lpSpot" aria-hidden="true"></div>
+    <div id="progressBar"></div>
+
+    <!-- Weltrade-Style Right-Side Vertical Page Navigator -->
+    <aside class="wt-rail" id="wtRail" aria-label="Page navigation">
+        <div class="wt-rail-count" id="wtCount">01/05</div>
+        <button class="wt-step-btn" id="wtPrev" title="Previous page" aria-label="Previous page"><i class="bi bi-chevron-up"></i></button>
+        <div class="wt-rail-dots" id="wtDots"></div>
+        <button class="wt-step-btn" id="wtNext" title="Next page" aria-label="Next page"><i class="bi bi-chevron-down"></i></button>
+    </aside>
+
+    <!-- Floating Smoked Obsidian Glass Navigation -->
+    <header id="nav">
+        <div class="nav-in">
+            <a class="logo" href="index.html" aria-label="Blubrands Ai home">
+                <span class="lk"><img src="assets/icons/bluebrands-cozw-icon.png" alt="Blubrands Ai logo"></span>
+                <span>Blubrands <em>Ai</em></span>
+            </a>
+            <div class="nav-r">
+                <a class="cta cta-sm" href="index.html#chatSection">
+                    <span>AI Studio</span>
+                    <span class="cta-ar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                    </span>
+                </a>
+                <button class="menu-btn" id="menuBtn" aria-label="Menu"><i class="bi bi-list"></i></button>
+            </div>
+        </div>
+        <div class="nav-sub">
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="services.html" class="active">Services</a></li>
+                <li><a href="index.html#templates">Templates</a></li>
+                <li><a href="index.html#packages">Packages</a></li>
+                <li><a href="index.html#chatSection">AI Studio</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- PAGE 01: COMPLETE DARK HERO -->
+    <header class="hero" data-page="01 Overview">
+        <div class="wrap">
+            <span class="eb">Blubrands Ai · BlueBrands Zimbabwe</span>
+            <h1>Software &amp; AI <span class="gt">built end to end.</span></h1>
+            <p class="sub">Custom software, AI automation, websites, mobile apps and infrastructure — delivered in Harare for businesses across Zimbabwe and beyond.</p>
+            <div class="hero-ctas">
+                <a class="cta" href="#quote">
+                    <span>Build a project brief</span>
+                    <span class="cta-ar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                    </span>
+                </a>
+                <a class="btn2" href="#services"><i class="bi bi-arrow-down"></i> Browse 12 services</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <!-- PAGE 02: 12 SERVICES -->
+        <section class="wt-page wt-tone-b" id="services" data-page="02 Services">
+            <div class="wrap">
+                <div class="sec-h rv">
+                    <span class="eb">02 · What we do</span>
+                    <h2 class="h2">Everything digital, <span class="gt">from one team.</span></h2>
+                    <p class="sub">Software development and AI first, plus the web, apps, security, hosting and design that keep your business running.</p>
+                </div>
+
+                <div class="svc-controls rv">
+                    <div class="svc-search">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="svcSearch" placeholder="Filter services (e.g. CRM, EcoCash, React, SSL, logo)..." aria-label="Search services">
+                    </div>
+                    <div class="svc-filters" id="svcFilters" role="tablist" aria-label="Filter services">
+                        <button class="svc-pill on" data-cat="all">All (12)</button>
+                        <button class="svc-pill" data-cat="software">Software &amp; AI</button>
+                        <button class="svc-pill" data-cat="web">Web &amp; Mobile</button>
+                        <button class="svc-pill" data-cat="cloud">Cloud &amp; Security</button>
+                        <button class="svc-pill" data-cat="design">Design &amp; Care</button>
+                    </div>
+                </div>
+
+                <div class="services-list rv" id="servicesList">
+                    <div class="service-row" data-cat="software" data-name="Software Development (CRM / ERP)">
+                        <span class="num">01</span>
+                        <div><h3>Software Development</h3><p>Custom software built around how your business works: CRMs, ERP systems, portals and internal tools.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/custom-software" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="software" data-name="AI & Machine Learning Automation">
+                        <span class="num">02</span>
+                        <div><h3>AI &amp; Machine Learning</h3><p>Chatbots, automation, predictive analytics and custom AI models, powered by Blubrands Ai.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/ai-machine-learning" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="web" data-name="Website Development">
+                        <span class="num">03</span>
+                        <div><h3>Web Development</h3><p>Fast, responsive business websites and web apps that work properly on every phone and desktop.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/website-development" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="web" data-name="Mobile App (iOS & Android)">
+                        <span class="num">04</span>
+                        <div><h3>Mobile App Development</h3><p>Native and cross-platform apps for iOS and Android, built with React Native or Flutter.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/mobile-app-development" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="software" data-name="API Development & Payment Integrations">
+                        <span class="num">05</span>
+                        <div><h3>API Development &amp; Integrations</h3><p>REST and GraphQL APIs, EcoCash/ZIPIT/Stripe gateways and integrations connecting your systems.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/api-development" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="design" data-name="UI/UX Design & Branding">
+                        <span class="num">06</span>
+                        <div><h3>UI/UX Design &amp; Branding</h3><p>Wireframes, interactive prototypes, design systems, logos and visual identities people remember.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/ui-ux-design" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="cloud" data-name="IT Infrastructure & Cloud">
+                        <span class="num">07</span>
+                        <div><h3>IT Infrastructure &amp; Cloud</h3><p>AWS, Azure and Google Cloud setup, servers, networks and database administration.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/it-infrastructure" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="cloud" data-name="Cybersecurity & Audits">
+                        <span class="num">08</span>
+                        <div><h3>Cybersecurity &amp; Audits</h3><p>Security assessments, penetration testing, 24/7 monitoring and compliance protection.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/cybersecurity" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="cloud" data-name="Quality Assurance & Testing">
+                        <span class="num">09</span>
+                        <div><h3>Quality Assurance &amp; Testing</h3><p>Manual and automated testing so you ship reliable software that doesn't break.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/quality-assurance" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="web" data-name="Web Hosting & .co.zw Domains">
+                        <span class="num">10</span>
+                        <div><h3>Web Hosting &amp; Domains</h3><p>.co.zw domains, SSL certificates, fast hosting and business email configured end to end.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/web-hosting" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="design" data-name="Graphic Design & Printing">
+                        <span class="num">11</span>
+                        <div><h3>Graphic Design &amp; Printing</h3><p>Logos, social media graphics, posters, fliers and print-ready artwork.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://bluebrands.co.zw/services/graphic-design" target="_blank">Details</a>
+                        </div>
+                    </div>
+                    <div class="service-row" data-cat="design" data-name="Ongoing Care & Support">
+                        <span class="num">12</span>
+                        <div><h3>Ongoing Care &amp; Support</h3><p>Updates, backups, fixes and continuous improvements on a reliable monthly plan.</p></div>
+                        <div class="svc-actions">
+                            <button class="svc-qbtn" type="button">Quote this →</button>
+                            <a class="svc-link" href="https://wa.me/263771179613?text=Good%20day%2C%20BlueBrands%20team.%0A%0AI%20would%20like%20to%20enquire%20about%20your%20ongoing%20website%20care%20and%20maintenance%20services.%20Kindly%20share%20your%20available%20packages%2C%20pricing%2C%20and%20next%20steps.%0A%0AThank%20you." target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 03: WORK -->
+        <section class="wt-page wt-tone-a" id="work" data-page="03 Work">
+            <div class="wrap">
+                <div class="sec-h rv">
+                    <span class="eb">03 · Work</span>
+                    <h2 class="h2">One project. <span class="gt">Shipped end to end.</span></h2>
+                    <p class="sub">Systems we've engineered for businesses in Zimbabwe and beyond.</p>
+                </div>
+                <div class="work-grid rv">
+                    <div class="work-card">
+                        <div class="w-icon"><i class="bi bi-cart3"></i></div>
+                        <h3>E-Commerce Platform</h3>
+                        <p>Custom online store with payment integration, live inventory and order management.</p>
+                        <div class="tags"><span>React</span><span>Node.js</span><span>MongoDB</span></div>
+                    </div>
+                    <div class="work-card">
+                        <div class="w-icon"><i class="bi bi-phone"></i></div>
+                        <h3>Mobile Banking App</h3>
+                        <p>Secure financial application with biometric authentication and real-time transactions.</p>
+                        <div class="tags"><span>React Native</span><span>Firebase</span><span>Security</span></div>
+                    </div>
+                    <div class="work-card">
+                        <div class="w-icon"><i class="bi bi-heart-pulse"></i></div>
+                        <h3>Healthcare System</h3>
+                        <p>Comprehensive patient management system built for clinics and hospital teams.</p>
+                        <div class="tags"><span>Vue.js</span><span>Laravel</span><span>MySQL</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 04: PROCESS -->
+        <section class="wt-page wt-tone-c" id="process" data-page="04 Process">
+            <div class="wrap">
+                <div class="sec-h rv">
+                    <span class="eb">04 · Process</span>
+                    <h2 class="h2">Four steps. <span class="gt">No surprises.</span></h2>
+                </div>
+                <div class="steps rv">
+                    <div class="step">
+                        <div class="n">01 · BRIEF</div>
+                        <h3>Tell us your goal</h3>
+                        <p>Share your business context and what you want to ship. A short message is enough to begin.</p>
+                    </div>
+                    <div class="step">
+                        <div class="n">02 · PREVIEW</div>
+                        <h3>See the direction</h3>
+                        <p>Review the visual and technical architecture before the full build starts.</p>
+                    </div>
+                    <div class="step">
+                        <div class="n">03 · BUILD</div>
+                        <h3>Engineered &amp; tested</h3>
+                        <p>Built cleanly and verified across phones, tablets and desktops as we go.</p>
+                    </div>
+                    <div class="step">
+                        <div class="n">04 · LAUNCH</div>
+                        <h3>Live + handover</h3>
+                        <p>Go live with documentation, hosting, and ongoing support after launch.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 05: QUOTE BRIEF BUILDER -->
+        <section class="wt-page wt-tone-b" id="quote" data-page="05 Brief">
+            <div class="wrap">
+                <div class="ce rv">
+                    <span class="eb">05 · Transparent pricing</span>
+                    <h2>Every project is <span class="gt">quoted upfront.</span></h2>
+                    <p>Build a quick brief below — see deliverables, timeline and pricing before you commit.</p>
+                    <div class="brief-form">
+                        <select id="bfService" aria-label="Select service">
+                            <option value="Software Development (CRM / ERP)">Software Development (CRM / ERP)</option>
+                            <option value="AI &amp; Machine Learning Automation">AI &amp; Machine Learning Automation</option>
+                            <option value="Website Development">Website Development</option>
+                            <option value="Mobile App (iOS &amp; Android)">Mobile App (iOS &amp; Android)</option>
+                            <option value="API Development &amp; Payment Integrations">API Development &amp; Payment Integrations</option>
+                            <option value="UI/UX Design &amp; Branding">UI/UX Design &amp; Branding</option>
+                            <option value="IT Infrastructure &amp; Cloud">IT Infrastructure &amp; Cloud</option>
+                            <option value="Cybersecurity &amp; Audits">Cybersecurity &amp; Audits</option>
+                            <option value="Quality Assurance &amp; Testing">Quality Assurance &amp; Testing</option>
+                            <option value="Web Hosting &amp; .co.zw Domains">Web Hosting &amp; .co.zw Domains</option>
+                            <option value="Graphic Design &amp; Printing">Graphic Design &amp; Printing</option>
+                            <option value="Ongoing Care &amp; Support">Ongoing Care &amp; Support</option>
+                        </select>
+                        <select id="bfTime" aria-label="Target timeline">
+                            <option value="ASAP (1-2 weeks)">ASAP (1–2 weeks)</option>
+                            <option value="Standard (1 month)">Standard (1 month)</option>
+                            <option value="Ongoing monthly care">Ongoing monthly care</option>
+                        </select>
+                        <input type="text" id="bfBiz" placeholder="Your business / project name">
+                    </div>
+                    <div class="brief-meta" id="briefMeta">Selected: Software Development (CRM / ERP) · Fixed upfront quote in 24h</div>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+                        <button class="cta" id="bfSendBtn" type="button">
+                            <span>Send brief on WhatsApp</span>
+                            <span class="cta-ar">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                            </span>
+                        </button>
+                        <button class="btn2" id="bfEmailBtn" type="button"><i class="bi bi-envelope"></i> Email brief</button>
+                        <button class="btn2" id="bfCopyBtn" type="button"><i class="bi bi-clipboard"></i> Copy brief</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pure Black Footer -->
+    <footer class="fs">
+        <div class="wrap fs-in">
+            <div class="fs-left">
+                <a class="logo" href="index.html"><span class="lk"><img src="assets/icons/bluebrands-cozw-icon.png" alt="Blubrands Ai logo"></span><span>Blubrands <em>Ai</em></span></a>
+                <span class="fs-tag">AI Studio &amp; Software Engineering · Harare, Zimbabwe.</span>
+            </div>
+            <nav class="fs-l" aria-label="Footer">
+                <a href="index.html">Home</a>
+                <a href="codexis-download.html">Download CODEXIS</a>
+                <a href="index.html#templates">Templates</a>
+                <a href="index.html#packages">Packages</a>
+                <a href="tel:+263771179613">+263 77 117 9613 (0771179613)</a>
+                <a href="mailto:info@bluebrands.co.zw">info@bluebrands.co.zw</a>
+                <a href="https://bluebrands.co.zw" target="_blank">bluebrands.co.zw</a>
+            </nav>
+        </div>
+        <div class="ft-wm" aria-hidden="true">BLUBRANDS AI</div>
+    </footer>
+
+    <button class="scroll-up" id="toTop" title="Back to top"><i class="bi bi-chevron-up"></i> Top</button>
+
+    <script>
+        (function () {
+            const spot = document.getElementById('lpSpot');
+            if (spot) {
+                let x = 0, y = 0, raf = 0;
+                addEventListener('pointermove', (e) => {
+                    if (e.pointerType !== 'mouse') return;
+                    x = e.clientX; y = e.clientY; spot.classList.add('on');
+                    if (!raf) raf = requestAnimationFrame(() => { raf = 0; spot.style.transform = `translate(${x}px, ${y}px)`; });
+                }, { passive: true });
+                document.documentElement.addEventListener('pointerleave', () => spot.classList.remove('on'));
+            }
+
+            const nav = document.getElementById('nav'), pb = document.getElementById('progressBar'), toTop = document.getElementById('toTop');
+            const pages = [...document.querySelectorAll('[data-page]')];
+            const dotsHost = document.getElementById('wtDots');
+            const wtCount = document.getElementById('wtCount');
+            const wtPrev = document.getElementById('wtPrev');
+            const wtNext = document.getElementById('wtNext');
+            let currentPageIdx = 0;
+
+            if (dotsHost && pages.length) {
+                pages.forEach((p, idx) => {
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = 'wt-dot' + (idx === 0 ? ' on' : '');
+                    dot.setAttribute('aria-label', p.dataset.page);
+                    dot.innerHTML = `<span>${p.dataset.page}</span>`;
+                    dot.addEventListener('click', () => p.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                    dotsHost.appendChild(dot);
+                });
+            }
+            const railDots = [...document.querySelectorAll('#wtDots .wt-dot')];
+            function jumpPage(delta) {
+                const next = Math.max(0, Math.min(pages.length - 1, currentPageIdx + delta));
+                pages[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            wtPrev?.addEventListener('click', () => jumpPage(-1));
+            wtNext?.addEventListener('click', () => jumpPage(1));
+
+            function onScroll() {
+                const h = document.documentElement;
+                nav.classList.toggle('scrolled', h.scrollTop > 40);
+                pb.style.width = ((h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100) + '%';
+                toTop.classList.toggle('show', h.scrollTop > 500);
+
+                const mid = window.innerHeight * 0.42;
+                let idxFound = 0;
+                pages.forEach((p, i) => { if (p.getBoundingClientRect().top <= mid) idxFound = i; });
+                currentPageIdx = idxFound;
+                railDots.forEach((d, i) => d.classList.toggle('on', i === idxFound));
+                if (wtCount) wtCount.textContent = String(idxFound + 1).padStart(2, '0') + '/' + String(pages.length).padStart(2, '0');
+            }
+            addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+            toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            document.addEventListener('keydown', (e) => {
+                if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+                if (e.key === 'PageDown') { e.preventDefault(); jumpPage(1); }
+                else if (e.key === 'PageUp') { e.preventDefault(); jumpPage(-1); }
+            });
+
+            if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelectorAll('.cta').forEach(btn => {
+                    btn.addEventListener('pointermove', (e) => {
+                        const r = btn.getBoundingClientRect();
+                        btn.style.setProperty('--mx', ((e.clientX - (r.left + r.width / 2)) * 0.12).toFixed(1) + 'px');
+                        btn.style.setProperty('--my', ((e.clientY - (r.top + r.height / 2)) * 0.16).toFixed(1) + 'px');
+                    });
+                    btn.addEventListener('pointerleave', () => { btn.style.setProperty('--mx', '0px'); btn.style.setProperty('--my', '0px'); });
+                });
+            }
+
+            const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+                if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+            }), { rootMargin: '0px 0px -6% 0px' }) : null;
+            document.querySelectorAll('.rv').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+            const menuBtn = document.getElementById('menuBtn'), navLinks = document.getElementById('navLinks');
+            menuBtn.addEventListener('click', () => navLinks.classList.toggle('open'));
+            navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
+
+            // Service category + keyword filter
+            const filterBtns = [...document.querySelectorAll('#svcFilters .svc-pill')];
+            const rows = [...document.querySelectorAll('#servicesList .service-row')];
+            const svcSearch = document.getElementById('svcSearch');
+            let activeCat = 'all';
+            function applyFilters() {
+                const q = (svcSearch?.value || '').trim().toLowerCase();
+                rows.forEach(r => {
+                    const catOk = activeCat === 'all' || r.dataset.cat === activeCat;
+                    const txtOk = !q || r.textContent.toLowerCase().includes(q);
+                    r.classList.toggle('hide', !(catOk && txtOk));
+                });
+            }
+            filterBtns.forEach(btn => btn.addEventListener('click', () => {
+                activeCat = btn.dataset.cat;
+                filterBtns.forEach(b => b.classList.toggle('on', b === btn));
+                applyFilters();
+            }));
+            svcSearch?.addEventListener('input', applyFilters);
+
+            // Quote quick-select & brief builder
+            const bfService = document.getElementById('bfService');
+            const bfTime = document.getElementById('bfTime');
+            const bfBiz = document.getElementById('bfBiz');
+            const briefMeta = document.getElementById('briefMeta');
+            function syncMeta() {
+                briefMeta.textContent = `Selected: ${bfService.value} · ${bfTime.value} · Upfront quote in 24h`;
+            }
+            bfService.addEventListener('change', syncMeta);
+            bfTime.addEventListener('change', syncMeta);
+            document.querySelectorAll('.svc-qbtn').forEach(btn => btn.addEventListener('click', () => {
+                const row = btn.closest('.service-row');
+                const name = row?.dataset.name;
+                if (name && [...bfService.options].some(o => o.value === name)) {
+                    bfService.value = name;
+                    syncMeta();
+                }
+                document.getElementById('quote').scrollIntoView({ behavior: 'smooth' });
+                setTimeout(() => bfBiz.focus(), 450);
+            }));
+
+            function buildBrief() {
+                const svc = bfService.value, time = bfTime.value, biz = bfBiz.value.trim();
+                return 'Good day, BlueBrands team.\n\n' +
+                    'PROJECT BRIEF (submitted via Blubrands Ai)\n\n' +
+                    '• Service required: ' + svc + '\n' +
+                    '• Timeline: ' + time +
+                    (biz ? '\n• Business / Project: ' + biz : '') +
+                    '\n\nI would appreciate a quotation and your recommended next steps at your earliest convenience.\n\nThank you.';
+            }
+            document.getElementById('bfSendBtn').addEventListener('click', () => {
+                window.open('https://wa.me/263771179613?text=' + encodeURIComponent(buildBrief()), '_blank');
+            });
+            document.getElementById('bfEmailBtn').addEventListener('click', () => {
+                window.location.href = 'mailto:info@bluebrands.co.zw?subject=' + encodeURIComponent('Project Brief — ' + bfService.value) + '&body=' + encodeURIComponent(buildBrief());
+            });
+            const copyBtn = document.getElementById('bfCopyBtn');
+            copyBtn.addEventListener('click', () => {
+                navigator.clipboard?.writeText(buildBrief());
+                copyBtn.innerHTML = '<i class="bi bi-check2"></i> Brief copied';
+                setTimeout(() => { copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> Copy brief'; }, 1600);
+            });
+        })();
+    </script>
+</body>
+</html>
