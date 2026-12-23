@@ -1,0 +1,53 @@
+{
+  "name": "blubrands-ai",
+  "version": "1.0.11",
+  "description": "Blubrands AI / BlueBrands Zimbabwe — website, AI studio backend and CODEXIS desktop app",
+  "main": "desktop-main.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron .",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "zw.co.bluebrands.codexis",
+    "productName": "CODEXIS-Blubrands-AI",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop-main.js",
+      "desktop-preload.js",
+      "server.js",
+      "index.html",
+      "codexis-desktop.html",
+      "codexis-desktop.js",
+      "services.html",
+      "package.json",
+      "assets/**/*",
+      "data/db.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icons/bluebrands-codexis-512.png"
+    },
+    "nsis": {
+      "artifactName": "CODEXIS-Blubrands-AI-Setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "CODEXIS-Blubrands-AI-Portable-${version}.${ext}"
+    }
+  }
+}
