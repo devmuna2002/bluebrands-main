@@ -59,12 +59,37 @@
    "plan": "starter",
    "createdAt": 1797765210843,
    "paidUntil": 0
+  },
+  "backend-check@blubrands.local": {
+   "id": "u_dda652c59c263513",
+   "email": "backend-check@blubrands.local",
+   "name": "Backend Check",
+   "salt": "3f2a9689bb60215a0de4275099b34e1c",
+   "hash": "d0d3d08bf5e781bbfb14b02204da63cfad17471c9e76f465ce6ab5baf929a44a1819caa7c43ee209e35582ac0f49744aa125b21d4edbeeaf3c8774cd556f6b11",
+   "plan": "starter",
+   "createdAt": 1798043974628
   }
  },
  "sessions": {
   "b936f93277caa8123e05a2dee5547bd14fb6c3512458d7497eb2b809f8c466c5": {
    "userId": "munasheantonio1@gmail.com",
    "exp": 1800566293507
+  },
+  "f7d018434a3526fb6342df5c8a6abff0fd5a5a6529e7dd3c5f00cd711400e67c": {
+   "userId": "backend-check@blubrands.local",
+   "exp": 1800635974629
+  },
+  "7331a209ae418b246952f3612e34776654b0c90d14f58ded0f00c564fa1612d5": {
+   "userId": "munasheantonio1@gmail.com",
+   "exp": 1800636677821
+  },
+  "b8a87a0f9c4d2598adf2b0cd8d7001b14369e45004d1e3229e6284c9353f6667": {
+   "userId": "backend-check@blubrands.local",
+   "exp": 1800637481962
+  },
+  "b1c4edb99dea8dd6db8ee3066a84d80fe1db971e79c50d37f944e54dd4aa4581": {
+   "userId": "munasheantonio1@gmail.com",
+   "exp": 1800648618811
   }
  },
  "usage": {
@@ -72,6 +97,18 @@
    "u_9edefbdda00f8813": {
     "chat": 5,
     "image": 4,
+    "video": 0
+   }
+  },
+  "2026-12-23": {
+   "u_9edefbdda00f8813": {
+    "chat": 29,
+    "image": 6,
+    "video": 0
+   },
+   "u_dda652c59c263513": {
+    "chat": 3,
+    "image": 0,
     "video": 0
    }
   }
@@ -218,5 +255,14 @@
    "status": "SUCCESS",
    "at": 1797493108092
   }
- ]
+ ],
+ "aiSpend": {
+  "month": "2026-12",
+  "usd": 0.052156,
+  "inputTokens": 12699,
+  "cachedInputTokens": 1626,
+  "outputTokens": 102064,
+  "requests": 12,
+  "alerts": []
+ }
 }

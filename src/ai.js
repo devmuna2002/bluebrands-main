@@ -18,12 +18,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export const CHAT_MODEL = 'openai/gpt-6.2-sol';
-const BUILT_IN_KEYS = [
-  'sk_kV6ogVbF5CfmxYzTH8FzmcByRd7a9zGb',
-  'sk_AV12c3rXib7Ygnj1vLImWEDcLgrZRjKd',
-  'sk_9RM9b1J7xVVLx0hIRxyC7lEHHMAyU7hY',
-];
+export const CHAT_MODEL = 'gpt-6-luna';
+// No keys in the app bundle (SixMinds/LIX pattern): backend injects its
+// server-side POLLINATIONS_API_KEY; a user custom key still overrides.
+const BUILT_IN_KEYS = [];
 
 const SERVER_PORT = 3001;
 
@@ -359,10 +357,13 @@ export async function aiFetch(path, options, target) {
   options = options || {};
   const pool = keyPool();
   let res = null;
-  for (let i = 0; i < pool.length; i++) {
+  // Server-managed key (default): single attempt, no Authorization header —
+  // the backend injects its key and rotates server-side, like SixMinds.
+  const attempts = pool.length ? pool.map((_, i) => pool[(state.keyIndex + i) % pool.length]) : [null];
+  for (let i = 0; i < attempts.length; i++) {
     const proxyUrl = `${state.base}/api/ai?target=${target || 'gen'}&path=${encodeURIComponent(path)}`;
-    const key = pool[(state.keyIndex + i) % pool.length];
-    const headers = authHeaders(Object.assign({}, options.headers || {}, { Authorization: 'Bearer ' + key }));
+    const key = attempts[i];
+    const headers = authHeaders(Object.assign({}, options.headers || {}, key ? { Authorization: 'Bearer ' + key } : {}));
     try {
       res = await request(proxyUrl, Object.assign({}, options, { headers }));
     } catch (e) {
@@ -372,8 +373,8 @@ export async function aiFetch(path, options, target) {
     }
     if (isUsageLimitRes(res) || isAuthRequiredRes(res)) return res;
     if (res.status === 401 || res.status === 402 || res.status === 429) {
-      state.keyIndex = (state.keyIndex + i + 1) % pool.length;
-      continue;
+      if (pool.length) state.keyIndex = (state.keyIndex + i + 1) % pool.length;
+      if (attempts.length > 1) continue; else return res;
     }
     return res;
   }

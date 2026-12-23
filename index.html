@@ -46,73 +46,140 @@
         body.desktop-app .close-chat { display: none !important; }
         body.desktop-app #chatSection .sec-h { display: none !important; }
         body.desktop-app #chatSection .chat-container { border-radius: 0; height: 100vh; }
-        /* Desktop welcome = the IDE's own chat studio chrome (sidebar + main), no new colours */
+        /* Desktop welcome — CODEXIS launch scene: floating glass rail + glowing hero (desktop app only) */
         body.desktop-app .desktop-welcome {
             display: none; position: fixed; inset: 0; z-index: 100;
-            grid-template-columns: 280px minmax(0, 1fr);
+            grid-template-columns: 292px minmax(0, 1fr);
             width: 100vw; height: 100vh; min-height: 650px;
-            background: #08080b; overflow: hidden; text-align: left;
+            background: radial-gradient(900px 520px at 88% -10%, rgba(58, 38, 220, .20), transparent 60%), radial-gradient(760px 480px at -10% 108%, rgba(23, 0, 173, .26), transparent 62%), #050508;
+            overflow: hidden; text-align: left;
         }
         body.desktop-app .desktop-welcome.show { display: grid; }
         body.desktop-app .dw-side {
             display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0;
-            padding: 14px; background: #060608; border-right: 1px solid rgba(255, 255, 255, .06); overflow: hidden;
+            margin: 14px 0 14px 14px; padding: 18px 14px 14px; border-radius: 24px;
+            background: rgba(13, 13, 19, .68); border: 1px solid rgba(255, 255, 255, .08);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+            box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .9); overflow: hidden;
         }
-        body.desktop-app .dw-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 6px; text-decoration: none; }
-        body.desktop-app .dw-brand img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: none; }
+        body.desktop-app .dw-brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 14px; text-decoration: none; }
+        body.desktop-app .dw-brand img { width: 42px; height: 42px; border-radius: 13px; object-fit: cover; flex: none; box-shadow: 0 10px 24px -8px rgba(42, 18, 207, .65); }
         body.desktop-app .dw-brand-txt { display: block; min-width: 0; }
-        body.desktop-app .dw-brand b { display: block; color: #fff; font: 700 14.5px/1.2 var(--font); }
-        body.desktop-app .dw-brand em { display: block; color: var(--ink-3); font: 500 10.5px/1.3 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
-        body.desktop-app .dw-side .new-chat-btn { width: 100%; text-decoration: none; }
-        body.desktop-app .dw-label { margin: 6px 4px 2px; font: 600 11.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); display: flex; align-items: center; justify-content: space-between; }
-        body.desktop-app .dw-quick { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 14px; text-align: left; transition: background .15s, color .15s; }
-        body.desktop-app .dw-quick:hover { background: rgba(255, 255, 255, .06); color: #fff; }
-        body.desktop-app .dw-quick i { color: var(--ink-3); font-size: 14px; width: 18px; text-align: center; flex: none; }
-        body.desktop-app .dw-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
-        body.desktop-app .desktop-welcome-history-item { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; padding: 9px 10px; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 14px; text-align: left; transition: background .15s, color .15s; }
-        body.desktop-app .desktop-welcome-history-item:hover { background: rgba(255, 255, 255, .06); color: #fff; }
-        body.desktop-app .desktop-welcome-history-item i { color: var(--ink-3); font-size: 13px; flex: none; }
+        body.desktop-app .dw-brand b { display: block; color: #fff; font: 800 16px/1.15 var(--font); letter-spacing: .04em; }
+        body.desktop-app .dw-brand em { display: block; color: var(--ink-3); font: 500 10px/1.3 var(--mono); font-style: normal; letter-spacing: .14em; text-transform: uppercase; margin-top: 2px; }
+        body.desktop-app .dw-side .dw-newchat {
+            width: 100%; text-decoration: none; height: 48px; border-radius: 15px; border: 1px solid rgba(150, 135, 255, .35);
+            background: linear-gradient(135deg, #2a12cf, #1700ad 55%, #3d2bd6);
+            box-shadow: 0 14px 34px -10px rgba(42, 18, 207, .75), inset 0 1px 0 rgba(255, 255, 255, .18);
+            transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+        }
+        body.desktop-app .dw-side .dw-newchat:hover { transform: translateY(-1px); filter: brightness(1.12); box-shadow: 0 18px 40px -10px rgba(42, 18, 207, .85), inset 0 1px 0 rgba(255, 255, 255, .2); }
+        body.desktop-app .dw-label { margin: 14px 6px 2px; color: var(--ink-3); font: 600 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .16em; display: flex; align-items: center; justify-content: space-between; }
+        body.desktop-app .dw-label > span:last-child { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); border-radius: 999px; padding: 2px 8px; color: var(--ink-2); letter-spacing: 0; }
+        body.desktop-app .dw-quick { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 13px; background: transparent; border: 1px solid transparent; color: var(--ink-2); font-size: 13.5px; text-align: left; transition: background .15s, color .15s, border-color .15s; }
+        body.desktop-app .dw-quick:hover { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .07); color: #fff; }
+        body.desktop-app .dw-quick-ic { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: rgba(42, 18, 207, .22); border: 1px solid rgba(139, 123, 255, .25); color: #b7adff; font-size: 14px; }
+        body.desktop-app .dw-quick-chev { margin-left: auto; color: var(--ink-3); font-size: 11px; opacity: 0; transition: opacity .15s; }
+        body.desktop-app .dw-quick:hover .dw-quick-chev { opacity: 1; }
+        body.desktop-app .dw-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .14) transparent; }
+        body.desktop-app .desktop-welcome-history-item { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; padding: 10px 11px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--ink-2); font-size: 13.5px; text-align: left; transition: background .15s, color .15s, transform .15s, border-color .15s; }
+        body.desktop-app .desktop-welcome-history-item:hover { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .06); color: #fff; transform: translateX(2px); }
+        body.desktop-app .desktop-welcome-history-item i { color: #8f7bff; font-size: 13px; flex: none; }
         body.desktop-app .desktop-welcome-history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        body.desktop-app .history-empty { color: var(--ink-3); font-size: 13px; line-height: 1.45; padding: 8px 6px; }
-        body.desktop-app .dw-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .06); }
-        body.desktop-app .dw-foot .sb-auth-btn { width: 100%; }
-        body.desktop-app .dw-ver { text-align: center; color: var(--ink-3); font: 500 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+        body.desktop-app .dw-list .history-empty { color: var(--ink-3); font-size: 12.5px; line-height: 1.5; padding: 14px 12px; border: 1px dashed rgba(255, 255, 255, .12); border-radius: 14px; text-align: center; }
+        body.desktop-app .dw-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .06); }
+        body.desktop-app .dw-foot-note { margin: 0; color: var(--ink-3); font: 500 10.5px/1.5 var(--mono); text-align: center; }
+        body.desktop-app .dw-ver { text-align: center; color: var(--ink-3); font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
 
-        body.desktop-app .dw-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #08080b; }
+        body.desktop-app .dw-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+        body.desktop-app .dw-glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
+        body.desktop-app .dw-glow-a { width: 540px; height: 540px; top: -220px; left: 34%; background: rgba(42, 18, 207, .5); opacity: .55; animation: dwPulse 7s ease-in-out infinite; }
+        body.desktop-app .dw-glow-b { width: 420px; height: 420px; right: -140px; bottom: -180px; background: rgba(90, 60, 255, .35); opacity: .5; animation: dwPulse 9s ease-in-out infinite reverse; }
+        @keyframes dwPulse { 0%, 100% { transform: scale(1); opacity: .45; } 50% { transform: scale(1.12); opacity: .65; } }
+        @keyframes dwRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
         body.desktop-app .dw-top {
-            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
-            padding: 12px 18px; background: rgba(12, 12, 16, .92);
-            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(255, 255, 255, .06);
+            position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
+            padding: 12px 22px 0; background: transparent;
         }
-        body.desktop-app .dw-top h3 { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; color: #fff; min-width: 0; }
-        body.desktop-app .dw-top h3 i { color: var(--ink-3); }
+        body.desktop-app .dw-top-title { display: flex; align-items: center; gap: 11px; min-width: 0; }
+        body.desktop-app .dw-top-ic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; background: linear-gradient(135deg, rgba(42, 18, 207, .5), rgba(23, 0, 173, .25)); border: 1px solid rgba(139, 123, 255, .35); color: #c9c2ff; font-size: 16px; }
+        body.desktop-app .dw-top-title b { display: block; color: #fff; font: 700 14.5px/1.25 var(--font); }
+        body.desktop-app .dw-top-title em { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font: 500 10.5px/1.3 var(--mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+        body.desktop-app .dw-ready-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px rgba(74, 222, 128, .9); animation: dwPulse 3s ease-in-out infinite; }
         body.desktop-app .dw-top .dw-chip-actions { display: flex; gap: 8px; flex: none; }
-        body.desktop-app .dw-top .sb-auth-btn { width: auto; }
+        body.desktop-app .dw-account { width: auto; border-radius: 999px; padding: 9px 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .15s, border-color .15s; }
+        body.desktop-app .dw-account:hover { background: rgba(255, 255, 255, .09); border-color: rgba(139, 123, 255, .4); }
         body.desktop-app .dw-body {
-            flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center;
-            padding: 30px 24px;
-            background: radial-gradient(700px 340px at 50% 0%, rgba(255, 255, 255, .03), transparent 70%), #050507;
+            position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center;
+            padding: 14px 28px 20px;
+            background-image: radial-gradient(rgba(255, 255, 255, .055) 1px, transparent 1.3px); background-size: 24px 24px;
         }
-        body.desktop-app .dw-center { width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
-        body.desktop-app .dw-logo { width: 52px; height: 52px; border-radius: 15px; overflow: hidden; box-shadow: 0 14px 34px rgba(0, 0, 0, .8); }
-        body.desktop-app .dw-logo img { width: 100%; height: 100%; object-fit: cover; }
-        body.desktop-app .dw-title { margin: 0; font-size: clamp(24px, 2.5vw, 30px); font-weight: 700; letter-spacing: -.035em; color: #fff; line-height: 1.12; }
-        body.desktop-app .dw-sub { margin: 0; max-width: 520px; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
-        body.desktop-app .dw-prompt { width: 100%; max-width: 640px; border-radius: 20px; background: #101015; overflow: hidden; box-shadow: 0 14px 36px -14px rgba(0, 0, 0, .9); transition: box-shadow .2s; }
-        body.desktop-app .dw-prompt:focus-within { box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .95); }
-        body.desktop-app .dw-prompt textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: #fff; font-size: 16px; line-height: 1.5; min-height: 58px; max-height: 160px; padding: 16px 18px 6px; }
+        body.desktop-app .dw-center { width: 100%; max-width: 770px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 13px; }
+        body.desktop-app .dw-center > * { animation: dwRise .65s cubic-bezier(.22, 1, .36, 1) both; }
+        body.desktop-app .dw-center > *:nth-child(2) { animation-delay: .06s; }
+        body.desktop-app .dw-center > *:nth-child(3) { animation-delay: .12s; }
+        body.desktop-app .dw-center > *:nth-child(4) { animation-delay: .18s; }
+        body.desktop-app .dw-center > *:nth-child(5) { animation-delay: .24s; }
+        body.desktop-app .dw-center > *:nth-child(6) { animation-delay: .3s; }
+        body.desktop-app .dw-center > *:nth-child(7) { animation-delay: .36s; }
+        body.desktop-app .dw-center > *:nth-child(8) { animation-delay: .42s; }
+        body.desktop-app .dw-orb { position: relative; width: 58px; height: 58px; }
+        body.desktop-app .dw-orb::after { content: ""; position: absolute; inset: -8px; border-radius: 22px; border: 1px solid rgba(139, 123, 255, .35); }
+        body.desktop-app .dw-orb img { width: 100%; height: 100%; border-radius: 17px; object-fit: cover; box-shadow: 0 22px 50px -12px rgba(42, 18, 207, .8); }
+        body.desktop-app .dw-eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; background: rgba(42, 18, 207, .16); border: 1px solid rgba(139, 123, 255, .32); color: #b7adff; font: 600 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+        body.desktop-app .dw-title { margin: 0; font-size: clamp(32px, 4vw, 44px); font-weight: 800; letter-spacing: -.035em; color: #fff; line-height: 1.07; }
+        body.desktop-app .dw-grad { background: linear-gradient(92deg, #9d8cff, #5f7cff 55%, #4cc9f0); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+        body.desktop-app .dw-sub { margin: 0; max-width: 580px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+        body.desktop-app .dw-prompt {
+            width: 100%; max-width: 700px; border-radius: 24px; text-align: left;
+            background: linear-gradient(180deg, rgba(24, 24, 33, .92), rgba(14, 14, 20, .94));
+            border: 1px solid rgba(255, 255, 255, .1); overflow: hidden;
+            box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .06);
+            transition: border-color .2s, box-shadow .2s;
+        }
+        body.desktop-app .dw-prompt:focus-within { border-color: rgba(124, 108, 255, .6); box-shadow: 0 0 0 4px rgba(42, 18, 207, .2), 0 30px 70px -24px rgba(0, 0, 0, .85); }
+        body.desktop-app .dw-prompt textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: #fff; font-size: 16px; line-height: 1.5; min-height: 54px; max-height: 160px; padding: 15px 21px 6px; }
         body.desktop-app .dw-prompt textarea::placeholder { color: var(--ink-3); }
-        body.desktop-app .dw-prompt-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px 12px; }
-        body.desktop-app .dw-hint { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font: 500 12px/1 var(--mono); }
-        body.desktop-app .dw-go { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 0; border-radius: 12px; background: #1700ad; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; transition: opacity .2s, transform .15s; }
-        body.desktop-app .dw-go:hover { opacity: .92; transform: translateY(-1px); }
-        body.desktop-app .dw-grid { width: 100%; max-width: 640px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        body.desktop-app .dw-grid .desktop-starter { background: rgba(15, 15, 20, .9); }
-        body.desktop-app .dw-grid .desktop-starter:hover { background: #14141b; }
+        body.desktop-app .dw-prompt-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 12px 18px; }
+        body.desktop-app .dw-hint { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-3); font: 500 11.5px/1 var(--mono); }
+        body.desktop-app .dw-hint kbd { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); border-bottom-width: 2px; border-radius: 6px; padding: 2px 6px; color: var(--silver); font: inherit; }
+        body.desktop-app .dw-go {
+            display: inline-flex; align-items: center; gap: 9px; padding: 11px 19px; border: 0; border-radius: 999px; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+            background: linear-gradient(135deg, #2a12cf, #1700ad 60%, #5a3df0);
+            box-shadow: 0 12px 30px -8px rgba(42, 18, 207, .8), inset 0 1px 0 rgba(255, 255, 255, .2);
+            transition: transform .18s, filter .18s, box-shadow .18s;
+        }
+        body.desktop-app .dw-go:hover { transform: translateY(-1px); filter: brightness(1.14); }
+        body.desktop-app .dw-go:active { transform: translateY(0); }
+        body.desktop-app .dw-grid { width: 100%; max-width: 700px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        body.desktop-app .dw-grid .dw-card {
+            display: flex; align-items: flex-start; gap: 13px; width: 100%; padding: 14px 15px; border-radius: 19px; text-align: left; cursor: pointer;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+            border: 1px solid rgba(255, 255, 255, .08);
+            transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+        }
+        body.desktop-app .dw-grid .dw-card:hover { transform: translateY(-3px); border-color: rgba(139, 123, 255, .5); background: linear-gradient(180deg, rgba(139, 123, 255, .12), rgba(255, 255, 255, .02)); box-shadow: 0 20px 40px -18px rgba(42, 18, 207, .7); }
+        body.desktop-app .dw-grid .dw-card .cw-card-ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #fff; font-size: 17px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -10px rgba(0, 0, 0, .8); }
+        body.desktop-app .dw-grid .dw-card:nth-child(1) .cw-card-ic { background: linear-gradient(135deg, #7c5cff, #1700ad); }
+        body.desktop-app .dw-grid .dw-card:nth-child(2) .cw-card-ic { background: linear-gradient(135deg, #3d7bff, #1700ad); }
+        body.desktop-app .dw-grid .dw-card:nth-child(3) .cw-card-ic { background: linear-gradient(135deg, #22b8d8, #2456d6); }
+        body.desktop-app .dw-grid .dw-card:nth-child(4) .cw-card-ic { background: linear-gradient(135deg, #b44dff, #5a2bd6); }
+        body.desktop-app .dw-grid .dw-card b { display: block; color: #fff; font-size: 15px; font-weight: 700; }
+        body.desktop-app .dw-grid .dw-card span:not(.cw-card-ic) { display: block; margin-top: 3px; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
+        body.desktop-app .dw-card-arrow { margin-left: auto; flex: none; color: #a99cff; font-size: 15px; opacity: 0; transform: translate(-3px, 3px); transition: opacity .18s, transform .18s; }
+        body.desktop-app .dw-grid .dw-card:hover .dw-card-arrow { opacity: 1; transform: none; }
         body.desktop-app .dw-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-        body.desktop-app .dw-actions .new-chat-btn { width: auto; padding: 10px 18px; text-decoration: none; }
-        body.desktop-app .dw-actions .sb-auth-btn { width: auto; }
+        body.desktop-app .dw-actions .dw-cta-main { width: auto; height: auto; padding: 12px 22px; border-radius: 999px; text-decoration: none; border: 0; background: #fff; color: #0a0a12; font-weight: 800; transition: transform .18s, box-shadow .18s; }
+        body.desktop-app .dw-actions .dw-cta-main:hover { transform: translateY(-1px); box-shadow: 0 16px 36px -12px rgba(255, 255, 255, .35); }
+        body.desktop-app .dw-actions .dw-cta-ghost { width: auto; padding: 12px 20px; border-radius: 999px; background: transparent; border: 1px solid rgba(255, 255, 255, .14); color: var(--silver); font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
+        body.desktop-app .dw-actions .dw-cta-ghost:hover { background: rgba(255, 255, 255, .06); border-color: rgba(139, 123, 255, .45); color: #fff; }
+        body.desktop-app .dw-micro { margin: 0; color: var(--ink-3); font: 500 11px/1.6 var(--mono); }
+        @media (max-width: 980px) {
+            body.desktop-app .desktop-welcome { grid-template-columns: 248px minmax(0, 1fr); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body.desktop-app .dw-center > *, body.desktop-app .dw-glow, body.desktop-app .dw-ready-dot { animation: none !important; }
+        }
         /* native project panel (chat sidebar) */
         body.desktop-app .desktop-native-project { display: block; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, .035); }
         body.desktop-app .desktop-project-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -132,6 +199,647 @@
         }
         body.desktop-app.desktop-chat #chatSection { display: flex !important; }
         body.desktop-app:not(.desktop-chat) #chatSection { display: none !important; }
+
+        /* ============ CODEXIS DESKTOP — CLEAN DARK WORKSPACE UI (desktop-app only) ============ */
+        .cx-only { display: none; }
+        body:not(.desktop-app) #cxPaneFeeds { display: block !important; }
+        body.desktop-app .cx-only { display: flex; }
+        body.desktop-app #libraryPanel .spanel-head > h3,
+        body.desktop-app #libraryPanel .spanel-head > .icon-btn[data-close-panel],
+        body.desktop-app #libraryPanel .spanel-head > #libMediaCount { display: none !important; }
+        body.desktop-app {
+            background: #131314 !important;
+            color: #f3f3f4;
+        }
+        body.desktop-app #chatSection .chat-container {
+            background: #131314 !important;
+            grid-template-columns: 268px minmax(0, 1fr) !important;
+            gap: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+        }
+        body.desktop-app #chatSection .chat-container.hide-sidebar {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+        /* Left Sidebar — matte obsidian */
+        body.desktop-app #chatSection .chat-sidebar {
+            background: #131314 !important;
+            border-right: 0 !important;
+            padding: 14px 12px 14px 14px !important;
+            gap: 6px;
+        }
+        body.desktop-app .cx-sb-chrome {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 2px 4px 12px;
+        }
+        body.desktop-app .cx-traffic { display: flex; align-items: center; gap: 7px; }
+        body.desktop-app .cx-traffic span {
+            width: 11px; height: 11px; border-radius: 50%; display: block; opacity: .92;
+        }
+        body.desktop-app .cx-traffic .cx-dot-r { background: #ff5f57; }
+        body.desktop-app .cx-traffic .cx-dot-y { background: #febc2e; }
+        body.desktop-app .cx-traffic .cx-dot-g { background: #28c840; }
+        body.desktop-app .cx-sb-collapse {
+            width: 28px; height: 28px; border-radius: 7px; border: 0;
+            background: transparent; color: #71717a; display: grid; place-items: center;
+            cursor: pointer; transition: background .15s, color .15s;
+        }
+        body.desktop-app .cx-sb-collapse:hover { background: rgba(255,255,255,.07); color: #e4e4e7; }
+
+        /* Workspace switcher row */
+        body.desktop-app .cx-ws-btn {
+            width: 100%; display: flex; align-items: center; gap: 10px;
+            padding: 7px 8px; margin-bottom: 10px; border-radius: 10px; border: 0;
+            background: transparent; color: #f4f4f5; text-align: left; cursor: pointer;
+            transition: background .15s;
+        }
+        body.desktop-app .cx-ws-btn:hover { background: rgba(255,255,255,.05); }
+        body.desktop-app .cx-ws-badge {
+            width: 28px; height: 28px; border-radius: 8px; flex: none;
+            background: #0a0a0b; border: 1px solid rgba(255,255,255,.09);
+            display: grid; place-items: center; color: #fff; font-size: 13px;
+        }
+        body.desktop-app .cx-ws-name {
+            font-size: 14px; font-weight: 600; color: #f4f4f5; letter-spacing: -.01em;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        body.desktop-app .cx-ws-btn .bi-chevron-down {
+            margin-left: auto; font-size: 12px; color: #a1a1aa;
+        }
+
+        /* Sidebar primary buttons */
+        body.desktop-app #chatSection .chat-sb-top { padding: 0; gap: 4px; }
+        body.desktop-app #chatSection .new-chat-btn {
+            height: 38px !important; padding: 0 12px !important; border-radius: 999px !important;
+            background: transparent !important; border: 0 !important; box-shadow: none !important;
+            color: #d4d4d8 !important; font-size: 13.5px !important; font-weight: 500 !important;
+            justify-content: flex-start !important; gap: 11px !important;
+        }
+        body.desktop-app #chatSection .new-chat-btn:hover {
+            background: rgba(255,255,255,.06) !important; color: #fff !important;
+        }
+        body.desktop-app #chatSection .new-chat-btn i { color: #a1a1aa; font-size: 15px; }
+        body.desktop-app #chatSection .sb-nav { margin: 2px 0 6px !important; gap: 2px !important; }
+        body.desktop-app #chatSection .sb-nav-row {
+            height: 38px; padding: 0 12px !important; border-radius: 999px !important;
+            border: 0 !important; color: #d4d4d8 !important; font-size: 13.5px !important; font-weight: 500 !important;
+            gap: 11px !important; background: transparent !important;
+        }
+        body.desktop-app #chatSection .sb-nav-row i { color: #a1a1aa !important; font-size: 15px !important; width: 16px !important; }
+        body.desktop-app #chatSection .sb-nav-row:hover {
+            background: rgba(255,255,255,.06) !important; color: #fff !important;
+        }
+        body.desktop-app #chatSection .sb-nav-row.on {
+            background: #2c2c2e !important; border: 0 !important; color: #ffffff !important;
+        }
+        body.desktop-app #chatSection .sb-nav-row.on i { color: #ffffff !important; }
+        body.desktop-app #chatSection .sb-nav-count {
+            background: rgba(255,255,255,.08) !important; border: 0 !important;
+            color: #a1a1aa !important; font-size: 11px !important; padding: 1px 7px !important;
+        }
+
+        /* Folders section */
+        body.desktop-app .cx-folders-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 8px 6px 12px; margin-top: 2px;
+        }
+        body.desktop-app .cx-folders-toggle {
+            display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0;
+            background: transparent; color: #e4e4e7; font-size: 12.5px; font-weight: 600;
+            cursor: pointer;
+        }
+        body.desktop-app .cx-folders-toggle i {
+            font-size: 11px; color: #8e8e93; transition: transform .15s;
+        }
+        body.desktop-app .cx-folders-toggle.open i { transform: rotate(90deg); }
+        body.desktop-app .cx-folders-add {
+            width: 24px; height: 24px; border-radius: 6px; border: 0;
+            background: transparent; color: #d4d4d8; display: grid; place-items: center;
+            cursor: pointer; font-size: 16px; transition: background .15s;
+        }
+        body.desktop-app .cx-folders-add:hover { background: rgba(255,255,255,.08); color: #fff; }
+        body.desktop-app .cx-folders-list {
+            display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px;
+        }
+        body.desktop-app .cx-folders-list.collapsed { display: none; }
+        body.desktop-app .cx-folder-row {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            height: 34px; padding: 0 12px; border-radius: 8px; border: 0;
+            background: transparent; color: #d4d4d8; font-size: 13.5px; font-weight: 450;
+            text-align: left; cursor: pointer; transition: background .15s, color .15s;
+        }
+        body.desktop-app .cx-folder-row:hover { background: rgba(255,255,255,.06); color: #fff; }
+        body.desktop-app .cx-folder-row i.cx-fi { width: 16px; text-align: center; color: #e4e4e7; font-size: 14px; flex: none; }
+        body.desktop-app .cx-folder-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        body.desktop-app .cx-folder-row i.cx-lock { color: #52525b; font-size: 12px; flex: none; }
+
+        /* Hide cluttered native-project box chrome — accessible via Folders + */
+        body.desktop-app .desktop-native-project {
+            background: transparent !important; padding: 2px 4px !important; margin: 0 !important;
+        }
+        body.desktop-app #chatSection .desktop-project-actions button,
+        body.desktop-app .desktop-project-actions button {
+            background: #232325 !important; border: 0 !important;
+            color: #d4d4d8 !important; border-radius: 9px !important; font-family: var(--font) !important;
+            font-weight: 500 !important; font-size: 11.5px !important; padding: 7px 8px !important;
+        }
+        body.desktop-app .desktop-project-actions button:hover {
+            background: #2c2c2e !important; color: #fff !important;
+        }
+        body.desktop-app .desktop-project-label { color: #71717a !important; font-family: var(--font) !important; font-size: 11px !important; margin: 6px 6px 2px !important; }
+        body.desktop-app #chatSection .history-search {
+            background: #202022 !important; border: 0 !important;
+            border-radius: 10px !important; margin-top: 6px !important;
+        }
+        body.desktop-app #chatSection .history-label {
+            color: #71717a !important; font-family: var(--font) !important; font-size: 11px !important;
+            letter-spacing: .04em !important; padding: 8px 10px 4px !important;
+        }
+        body.desktop-app #chatSection .history-item {
+            border-radius: 9px !important; border: 0 !important; background: transparent !important;
+            padding: 8px 10px !important;
+        }
+        body.desktop-app #chatSection .history-item:hover { background: rgba(255,255,255,.05) !important; }
+        body.desktop-app #chatSection .history-item.active { background: #2c2c2e !important; }
+        body.desktop-app #chatSection .sb-lib {
+            border-top: 0 !important; margin-top: 8px !important; padding-top: 10px !important;
+        }
+        body.desktop-app #chatSection .sb-lib-view { color: #60a5fa !important; font-family: var(--font) !important; }
+        body.desktop-app #chatSection .sidebar-foot {
+            border-top: 0 !important; padding-top: 10px !important;
+        }
+        body.desktop-app #chatSection .sb-auth-btn {
+            background: #202022 !important; border: 0 !important;
+            border-radius: 10px !important; color: #d4d4d8 !important; font-size: 12.5px !important;
+        }
+        body.desktop-app #chatSection .sb-auth-btn:hover { background: #2a2a2d !important; color: #fff !important; }
+
+        /* Main elevated panel — rounded top-left corner, zero border strokes */
+        body.desktop-app #chatSection .chat-main {
+            background: #1b1b1d !important;
+            margin: 10px 0 0 0 !important;
+            border-radius: 14px 0 0 0 !important;
+            border: 0 !important;
+            overflow: hidden !important;
+            box-shadow: -10px 0 36px rgba(0,0,0,.38);
+        }
+        body.desktop-app #chatSection .chat-container.hide-sidebar .chat-main {
+            margin: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important;
+        }
+        /* Match chat messages background cleanly to the smooth macOS dark canvas */
+        body.desktop-app #chatSection .chat-messages {
+            background: #1b1b1d !important;
+            padding: 24px 32px !important;
+        }
+        body.desktop-app #chatSection .chat-container.hide-sidebar .chat-messages {
+            padding: 28px max(32px, calc((100% - 920px) / 2)) !important;
+        }
+        body.desktop-app #chatSection .chat-container.hide-sidebar .composer-shell {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+        }
+        body.desktop-app #chatSection .composer-shell {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            background: linear-gradient(180deg, transparent, #1b1b1d 28%) !important;
+        }
+        body.desktop-app #chatSection .composer-box {
+            background: #242427 !important; border: 0 !important;
+            border-radius: 16px !important; box-shadow: 0 14px 36px rgba(0,0,0,.38) !important;
+            margin: 0 auto !important;
+            width: min(920px, calc(100% - 48px)) !important;
+        }
+        body.desktop-app #chatSection .chat-note {
+            text-align: center !important;
+            width: 100% !important;
+        }
+        body.desktop-app #chatSection .chat-container.hide-sidebar #libraryPanel .spanel-body,
+        body.desktop-app #chatSection .chat-container.hide-sidebar #businessPanel .spanel-body {
+            margin: 0 auto !important;
+        }
+        body.desktop-app #chatSection .chat-header {
+            background: #1b1b1d !important;
+            border-bottom: 0 !important;
+            padding: 12px 22px !important;
+        }
+        body.desktop-app #chatSection .chat-header .icon-btn {
+            background: transparent !important; border: 0 !important; color: #a1a1aa !important;
+            border-radius: 8px !important;
+        }
+        body.desktop-app #chatSection .chat-header .icon-btn:hover {
+            background: rgba(255,255,255,.07) !important; color: #fff !important;
+        }
+        body.desktop-app #chatSection .send-btn {
+            background: #2563eb !important; border: 0 !important; border-radius: 10px !important;
+        }
+        body.desktop-app #chatSection .send-btn:hover { background: #3b82f6 !important; }
+        body.desktop-app #chatSection .chat-welcome .cw-card {
+            background: #232326 !important; border: 0 !important;
+            border-radius: 14px !important;
+        }
+        body.desktop-app #chatSection .chat-welcome .cw-card:hover {
+            background: #2b2b2f !important;
+        }
+        /* Flat chat bubbles — no floating shadows, smooth blue user bubble */
+        body.desktop-app #chatSection .message-ai {
+            background: #232326 !important;
+            color: #f4f4f5 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+        body.desktop-app #chatSection .message-user {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+        body.desktop-app #chatSection .message.user .msg-av {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+        body.desktop-app #chatSection .message.ai .msg-av {
+            background: #232326 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+        body.desktop-app #chatSection .message-user .msg-acts button,
+        body.desktop-app #chatSection .message-user button {
+            background: rgba(255,255,255,.16) !important;
+            color: #ffffff !important;
+            border: 0 !important;
+        }
+        body.desktop-app #chatSection .message-user .msg-acts button:hover,
+        body.desktop-app #chatSection .message-user button:hover {
+            background: rgba(255,255,255,.26) !important;
+        }
+        body.desktop-app #chatSection .message-ai .msg-acts button {
+            background: rgba(255,255,255,.07) !important;
+            color: #d4d4d8 !important;
+            border: 0 !important;
+        }
+        body.desktop-app #chatSection .message-ai .msg-acts button:hover {
+            background: rgba(255,255,255,.13) !important;
+            color: #ffffff !important;
+        }
+
+        /* ============ DESKTOP WELCOME — SMOOTH BORDERLESS macOS DARK ============ */
+        body.desktop-app .desktop-welcome {
+            grid-template-columns: 268px minmax(0, 1fr) !important;
+            background: #131314 !important;
+        }
+        body.desktop-app .dw-side {
+            margin: 0 !important;
+            padding: 16px 12px 16px 14px !important;
+            border-radius: 0 !important;
+            background: #131314 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            gap: 4px !important;
+        }
+        body.desktop-app .dw-brand { padding: 6px 8px 16px !important; gap: 11px !important; }
+        body.desktop-app .dw-brand img {
+            width: 34px !important; height: 34px !important; border-radius: 9px !important;
+            box-shadow: none !important;
+        }
+        body.desktop-app .dw-brand b { font-size: 14.5px !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
+        body.desktop-app .dw-brand em { color: #71717a !important; font-family: var(--font) !important; font-size: 10.5px !important; letter-spacing: .04em !important; }
+        body.desktop-app .dw-side .dw-newchat {
+            height: 40px !important; border-radius: 999px !important; border: 0 !important;
+            background: #2c2c2e !important; color: #f4f4f5 !important;
+            box-shadow: none !important; font-weight: 550 !important; font-size: 13.5px !important;
+        }
+        body.desktop-app .dw-side .dw-newchat:hover {
+            background: #3a3a3d !important; transform: none !important; filter: none !important; box-shadow: none !important;
+        }
+        body.desktop-app .dw-label {
+            margin: 14px 10px 4px !important; color: #71717a !important;
+            font-family: var(--font) !important; font-size: 11px !important; font-weight: 600 !important;
+            letter-spacing: .06em !important;
+        }
+        body.desktop-app .dw-label > span:last-child {
+            background: rgba(255,255,255,.06) !important; border: 0 !important;
+            color: #a1a1aa !important; font-size: 10.5px !important;
+        }
+        body.desktop-app .dw-quick {
+            padding: 8px 10px !important; border-radius: 999px !important; border: 0 !important;
+            color: #d4d4d8 !important; font-size: 13.5px !important; font-weight: 450 !important;
+            gap: 11px !important;
+        }
+        body.desktop-app .dw-quick:hover {
+            background: rgba(255,255,255,.06) !important; border: 0 !important; color: #fff !important;
+        }
+        body.desktop-app .dw-quick-ic {
+            width: 26px !important; height: 26px !important; border-radius: 7px !important;
+            background: transparent !important; border: 0 !important;
+            color: #a1a1aa !important; font-size: 15px !important;
+        }
+        body.desktop-app .dw-quick:hover .dw-quick-ic { color: #fff !important; }
+        body.desktop-app .desktop-welcome-history-item {
+            border: 0 !important; border-radius: 9px !important; padding: 8px 10px !important;
+            color: #d4d4d8 !important;
+        }
+        body.desktop-app .desktop-welcome-history-item:hover {
+            background: rgba(255,255,255,.06) !important; border: 0 !important; transform: none !important;
+        }
+        body.desktop-app .desktop-welcome-history-item i { color: #8e8e93 !important; }
+        body.desktop-app .dw-list .history-empty {
+            border: 0 !important; background: #1c1c1e !important; border-radius: 12px !important;
+            color: #71717a !important; font-size: 12.5px !important; padding: 14px 12px !important;
+        }
+        body.desktop-app .dw-foot { border-top: 0 !important; padding-top: 10px !important; }
+        body.desktop-app .dw-foot-note, body.desktop-app .dw-ver {
+            font-family: var(--font) !important; color: #52525b !important; letter-spacing: .02em !important;
+        }
+
+        /* Welcome main elevated canvas — calm charcoal, zero glows/dots/strokes */
+        body.desktop-app .dw-main {
+            background: #1b1b1d !important;
+            margin: 10px 0 0 0 !important;
+            border-radius: 14px 0 0 0 !important;
+            border: 0 !important;
+            box-shadow: -10px 0 36px rgba(0,0,0,.38);
+        }
+        body.desktop-app .dw-glow { display: none !important; }
+        body.desktop-app .dw-top { padding: 16px 26px 0 !important; }
+        body.desktop-app .dw-top-ic {
+            width: 32px !important; height: 32px !important; border-radius: 9px !important;
+            background: #28282b !important; border: 0 !important; color: #d4d4d8 !important; font-size: 14px !important;
+        }
+        body.desktop-app .dw-top-title b { font-size: 13.5px !important; font-weight: 600 !important; color: #f4f4f5 !important; }
+        body.desktop-app .dw-top-title em { font-family: var(--font) !important; font-size: 10.5px !important; color: #71717a !important; letter-spacing: .04em !important; }
+        body.desktop-app .dw-ready-dot { width: 6px !important; height: 6px !important; background: #34d399 !important; box-shadow: none !important; animation: none !important; }
+        body.desktop-app .dw-account {
+            background: #262629 !important; border: 0 !important; color: #e4e4e7 !important;
+            font-size: 12.5px !important; font-weight: 500 !important; padding: 8px 15px !important;
+            backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        }
+        body.desktop-app .dw-account:hover { background: #323236 !important; color: #fff !important; }
+        body.desktop-app .dw-body {
+            background: transparent !important;
+            background-image: none !important;
+            padding: 16px 36px 28px !important;
+        }
+        body.desktop-app .dw-center { max-width: 720px !important; gap: 15px !important; }
+        body.desktop-app .dw-orb { width: 52px !important; height: 52px !important; }
+        body.desktop-app .dw-orb::after { display: none !important; }
+        body.desktop-app .dw-orb img { border-radius: 14px !important; box-shadow: 0 10px 28px rgba(0,0,0,.45) !important; }
+        body.desktop-app .dw-eyebrow {
+            background: #262629 !important; border: 0 !important; color: #a1a1aa !important;
+            font-family: var(--font) !important; font-size: 11px !important; font-weight: 500 !important;
+            letter-spacing: .06em !important; padding: 6px 13px !important;
+        }
+        body.desktop-app .dw-title {
+            font-size: clamp(30px, 3.6vw, 42px) !important; font-weight: 700 !important;
+            letter-spacing: -.03em !important; color: #f5f5f7 !important;
+        }
+        body.desktop-app .dw-grad {
+            background: linear-gradient(92deg, #f5f5f7, #93c5fd) !important;
+            -webkit-background-clip: text !important; background-clip: text !important;
+            color: transparent !important; -webkit-text-fill-color: transparent !important;
+        }
+        body.desktop-app .dw-sub { font-size: 14.5px !important; color: #a1a1aa !important; max-width: 520px !important; }
+        body.desktop-app .dw-prompt {
+            background: #242427 !important; border: 0 !important; border-radius: 18px !important;
+            box-shadow: 0 18px 46px rgba(0,0,0,.38) !important;
+        }
+        body.desktop-app .dw-prompt:focus-within {
+            background: #28282c !important; border: 0 !important;
+            box-shadow: 0 20px 52px rgba(0,0,0,.46) !important;
+        }
+        body.desktop-app .dw-prompt textarea { font-size: 15px !important; color: #f4f4f5 !important; padding: 16px 20px 6px !important; }
+        body.desktop-app .dw-prompt textarea::placeholder { color: #71717a !important; }
+        body.desktop-app .dw-hint { font-family: var(--font) !important; font-size: 11.5px !important; color: #71717a !important; }
+        body.desktop-app .dw-hint kbd {
+            background: #323236 !important; border: 0 !important; color: #d4d4d8 !important;
+            border-radius: 5px !important; padding: 2px 6px !important;
+        }
+        body.desktop-app .dw-go {
+            background: #2563eb !important; border: 0 !important; box-shadow: none !important;
+            border-radius: 999px !important; padding: 10px 18px !important; font-size: 13.5px !important; font-weight: 600 !important;
+        }
+        body.desktop-app .dw-go:hover { background: #3b82f6 !important; transform: none !important; filter: none !important; }
+        body.desktop-app .dw-grid { gap: 10px !important; }
+        body.desktop-app .dw-grid .dw-card {
+            background: #232326 !important; border: 0 !important; border-radius: 14px !important;
+            padding: 15px 16px !important; box-shadow: none !important;
+            transition: background .15s ease, transform .15s ease !important;
+        }
+        body.desktop-app .dw-grid .dw-card:hover {
+            background: #2b2b2f !important; border: 0 !important; box-shadow: none !important; transform: translateY(-1px) !important;
+        }
+        body.desktop-app .dw-grid .dw-card .cw-card-ic {
+            width: 36px !important; height: 36px !important; border-radius: 10px !important;
+            background: #2f2f34 !important; color: #e4e4e7 !important; box-shadow: none !important; font-size: 15px !important;
+        }
+        body.desktop-app .dw-grid .dw-card:nth-child(1) .cw-card-ic,
+        body.desktop-app .dw-grid .dw-card:nth-child(2) .cw-card-ic,
+        body.desktop-app .dw-grid .dw-card:nth-child(3) .cw-card-ic,
+        body.desktop-app .dw-grid .dw-card:nth-child(4) .cw-card-ic {
+            background: rgba(59,130,246,.14) !important; color: #60a5fa !important;
+        }
+        body.desktop-app .dw-grid .dw-card b { font-size: 14px !important; font-weight: 600 !important; color: #f4f4f5 !important; }
+        body.desktop-app .dw-grid .dw-card span:not(.cw-card-ic) { font-size: 12.5px !important; color: #8e8e93 !important; }
+        body.desktop-app .dw-card-arrow { color: #a1a1aa !important; }
+        body.desktop-app .dw-actions .dw-cta-main {
+            background: #f4f4f5 !important; color: #131314 !important; border: 0 !important;
+            font-weight: 600 !important; font-size: 13.5px !important; padding: 10px 20px !important;
+            box-shadow: none !important;
+        }
+        body.desktop-app .dw-actions .dw-cta-main:hover { background: #ffffff !important; box-shadow: none !important; transform: none !important; }
+        body.desktop-app .dw-actions .dw-cta-ghost {
+            background: #262629 !important; border: 0 !important; color: #e4e4e7 !important;
+            font-weight: 500 !important; font-size: 13.5px !important; padding: 10px 18px !important;
+        }
+        body.desktop-app .dw-actions .dw-cta-ghost:hover { background: #323236 !important; color: #fff !important; }
+        body.desktop-app .dw-micro { font-family: var(--font) !important; color: #636366 !important; font-size: 11.5px !important; }
+
+        /* Knowledgebase / Library Panel — exact screenshot hierarchy */
+        body.desktop-app #libraryPanel,
+        body.desktop-app #businessPanel {
+            background: #1b1b1d !important;
+        }
+        /* Business tools — centered clean icons, zero strokes, smooth macOS dark */
+        body.desktop-app #businessPanel .biz-hero > i {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 44px; height: 44px; border-radius: 12px;
+            background: rgba(59, 130, 246, .14); color: #60a5fa;
+            font-size: 20px; margin-bottom: 6px;
+        }
+        body.desktop-app #businessPanel .biz-hero h4 {
+            font-weight: 700; letter-spacing: -.025em; color: #f5f5f7;
+        }
+        body.desktop-app #businessPanel .biz-hero p { color: #8e8e93; }
+        body.desktop-app #businessPanel .biz-card {
+            background: #232326 !important; border: 0 !important; box-shadow: none !important;
+            border-radius: 14px !important; padding: 18px !important;
+            transition: background .15s ease, transform .15s ease;
+        }
+        body.desktop-app #businessPanel .biz-card:hover {
+            background: #2b2b2f !important; border: 0 !important; transform: translateY(-1px);
+        }
+        body.desktop-app #businessPanel .biz-card > span.biz-card-ic {
+            display: flex !important; align-items: center !important; justify-content: center !important;
+            width: 40px !important; height: 40px !important; border-radius: 11px !important;
+            background: rgba(59, 130, 246, .14) !important; border: 0 !important; box-shadow: none !important;
+            color: #60a5fa !important; margin: 0 0 14px 0 !important; padding: 0 !important;
+        }
+        body.desktop-app #businessPanel .biz-card > span.biz-card-ic i {
+            display: block !important; margin: 0 !important; padding: 0 !important;
+            font-size: 18px !important; line-height: 1 !important; color: #60a5fa !important;
+        }
+        body.desktop-app #businessPanel .biz-card b {
+            color: #f4f4f5 !important; font-size: 14.5px !important; font-weight: 600 !important; margin: 0 0 6px !important;
+        }
+        body.desktop-app #businessPanel .biz-card > span:not(.biz-card-ic) {
+            color: #8e8e93 !important; font-size: 12.5px !important; line-height: 1.5 !important;
+        }
+        body.desktop-app #businessPanel .biz-chip {
+            background: #262629 !important; border: 0 !important; color: #d4d4d8 !important;
+            font-size: 13px !important; font-weight: 500 !important; padding: 7px 14px !important;
+        }
+        body.desktop-app #businessPanel .biz-chip:hover { background: #303034 !important; color: #fff !important; }
+        body.desktop-app #businessPanel .biz-chip.on {
+            background: rgba(59, 130, 246, .18) !important; color: #60a5fa !important;
+        }
+        body.desktop-app #businessPanel .biz-prompt-row {
+            background: #232326 !important; border: 0 !important; border-radius: 12px !important;
+            color: #e4e4e7 !important; padding: 13px 16px !important;
+        }
+        body.desktop-app #businessPanel .biz-prompt-row:hover {
+            background: #2b2b2f !important; color: #fff !important;
+        }
+        body.desktop-app #businessPanel .biz-prompt-row i { color: #71717a !important; }
+        body.desktop-app #businessPanel .biz-shortcuts button {
+            background: #232326 !important; border: 0 !important; border-radius: 12px !important;
+            color: #e4e4e7 !important; font-weight: 500 !important; padding: 13px 15px !important;
+        }
+        body.desktop-app #businessPanel .biz-shortcuts button:hover {
+            background: #2b2b2f !important; color: #fff !important;
+        }
+        body.desktop-app #businessPanel .biz-shortcuts button i {
+            color: #60a5fa !important; font-size: 16px !important;
+        }
+        body.desktop-app #businessPanel .spanel-head .icon-btn {
+            background: transparent !important; border: 0 !important; color: #a1a1aa !important;
+            border-radius: 8px !important;
+        }
+        body.desktop-app #businessPanel .spanel-head .icon-btn:hover {
+            background: rgba(255,255,255,.07) !important; color: #fff !important;
+        }
+        body.desktop-app #libraryPanel .spanel-head,
+        body.desktop-app #businessPanel .spanel-head {
+            background: #1b1b1d !important;
+            border-bottom: 0 !important;
+            padding: 16px 26px 8px !important;
+            gap: 6px;
+        }
+        body.desktop-app .cx-nav-arrows { display: inline-flex; align-items: center; gap: 4px; }
+        body.desktop-app .cx-nav-arrows button {
+            width: 30px; height: 30px; border-radius: 7px; border: 0;
+            background: transparent; color: #a1a1aa; display: grid; place-items: center;
+            cursor: pointer; font-size: 13px; transition: background .15s, color .15s;
+        }
+        body.desktop-app .cx-nav-arrows button:hover { background: rgba(255,255,255,.07); color: #fff; }
+        body.desktop-app #libraryPanel .spanel-body {
+            max-width: 960px !important;
+            padding: 20px 44px 56px !important;
+            margin: 0 !important;
+        }
+        body.desktop-app .cx-kb-title-row {
+            display: flex; align-items: center; gap: 18px; margin: 14px 0 22px;
+        }
+        body.desktop-app .cx-kb-plus {
+            width: 42px; height: 42px; border-radius: 50%; border: 0;
+            background: #2b2b2d; color: #e4e4e7; font-size: 20px;
+            display: grid; place-items: center; cursor: pointer; flex: none;
+            transition: background .15s, transform .15s;
+        }
+        body.desktop-app .cx-kb-plus:hover { background: #3a3a3d; transform: scale(1.03); }
+        body.desktop-app .cx-kb-divider {
+            width: 1px; height: 28px; background: rgba(255,255,255,.1); flex: none;
+        }
+        body.desktop-app .cx-kb-title-row h2 {
+            margin: 0; font-size: 28px; font-weight: 700; color: #f4f4f5;
+            letter-spacing: -.025em; line-height: 1.15;
+        }
+        body.desktop-app .cx-kb-tabs {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 34px;
+        }
+        body.desktop-app .cx-kb-tab {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 7px 14px; border-radius: 999px; border: 0;
+            background: #262628; color: #d4d4d8; font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: background .15s, color .15s;
+        }
+        body.desktop-app .cx-kb-tab:hover { background: #303033; color: #fff; }
+        body.desktop-app .cx-kb-tab.on {
+            background: rgba(59, 130, 246, .16); color: #60a5fa;
+        }
+        body.desktop-app .cx-kb-tab i { font-size: 13px; }
+
+        /* Clean selectable file table */
+        body.desktop-app .cx-kb-table { width: 100%; }
+        body.desktop-app .cx-kb-thead {
+            display: grid; grid-template-columns: 36px minmax(0, 1fr) 110px;
+            align-items: center; padding: 0 6px 14px;
+            color: #71717a; font-size: 12.5px; font-weight: 500;
+        }
+        body.desktop-app .cx-kb-row {
+            display: grid; grid-template-columns: 36px minmax(0, 1fr) 110px;
+            align-items: center; min-height: 54px; padding: 6px;
+            border-top: 1px solid rgba(255,255,255,.06);
+            cursor: pointer; transition: background .12s;
+        }
+        body.desktop-app .cx-kb-row:hover { background: rgba(255,255,255,.03); }
+        body.desktop-app .cx-kb-row.selected { background: rgba(37, 99, 235, .07); }
+        body.desktop-app .cx-chk {
+            width: 17px; height: 17px; border-radius: 5px;
+            border: 1.5px solid #45454a; background: transparent;
+            display: grid; place-items: center; cursor: pointer; padding: 0;
+            color: transparent; font-size: 11px; transition: all .12s;
+        }
+        body.desktop-app .cx-chk:hover { border-color: #71717a; }
+        body.desktop-app .cx-chk.checked {
+            background: #2563eb; border-color: #2563eb; color: #fff;
+        }
+        body.desktop-app .cx-kb-name {
+            display: flex; align-items: center; gap: 14px; min-width: 0;
+            color: #f4f4f5; font-size: 14.5px; font-weight: 450;
+        }
+        body.desktop-app .cx-kb-name span {
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        body.desktop-app .cx-kb-meta {
+            text-align: right; color: #71717a; font-size: 12px;
+            white-space: nowrap; padding-right: 4px;
+        }
+        body.desktop-app .cx-ficon {
+            width: 22px; height: 22px; flex: none; border-radius: 5px;
+            display: grid; place-items: center; font-size: 8px; font-weight: 800;
+            letter-spacing: .02em; background: #3f3f46; color: #e4e4e7;
+        }
+        body.desktop-app .cx-ficon.folder {
+            background: transparent; color: #38bdf8; font-size: 20px;
+        }
+        body.desktop-app .cx-ficon.pdf { background: #3f3f46; color: #f4f4f5; }
+        body.desktop-app .cx-ficon.doc { background: #3f3f46; color: #f4f4f5; }
+        body.desktop-app .cx-ficon.txt { background: #3f3f46; color: #d4d4d8; }
+        body.desktop-app .cx-ficon.media { background: #3f3f46; color: #f4f4f5; font-size: 13px; }
+        body.desktop-app .cx-kb-pane[hidden] { display: none !important; }
+        body.desktop-app #libraryPanel .cx-kb-legacy-head { display: none; }
+        @media (max-width: 760px) {
+            body.desktop-app #chatSection .chat-container { grid-template-columns: minmax(0, 1fr) !important; }
+            body.desktop-app #chatSection .chat-main { margin: 0 !important; border-radius: 0 !important; border: 0 !important; }
+            body.desktop-app #libraryPanel .spanel-body { padding: 16px 18px 40px !important; }
+            body.desktop-app .cx-kb-thead, body.desktop-app .cx-kb-row { grid-template-columns: 32px minmax(0, 1fr); }
+            body.desktop-app .cx-kb-meta { display: none; }
+        }
 
         /* ============ BLUBRANDS AI — COMPLETE DARK (KWOP.IO OBSIDIAN) + WELTRADE PAGES ============ */
         :root {
@@ -1483,6 +2191,70 @@
             -webkit-mask-image: linear-gradient(#000 25%, transparent 98%); mask-image: linear-gradient(#000 25%, transparent 98%);
         }
 
+        /* ============ LIX side panel: Library + Business tools ============ */
+        .chat-main { position: relative; }
+        .sb-nav { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 2px; }
+        .sb-nav-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 11px; background: transparent; border: 1px solid transparent; color: var(--ink-2); font-size: 14px; text-align: left; transition: background .15s, color .15s, border-color .15s; }
+        .sb-nav-row i { font-size: 17px; width: 20px; text-align: center; color: var(--ink-3); flex: none; }
+        .sb-nav-row:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+        .sb-nav-row.on { background: rgba(42, 18, 207, .18); border-color: rgba(139, 123, 255, .35); color: #fff; }
+        .sb-nav-count { margin-left: auto; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .09); border-radius: 999px; padding: 1px 8px; font-size: 11px; color: var(--ink-2); }
+        .sb-lib { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, .06); padding-top: 12px; }
+        .sb-lib-head { display: flex; align-items: center; justify-content: space-between; margin: 0 6px 8px; color: var(--ink-3); font: 600 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; }
+        .sb-lib-view { background: none; border: 0; color: #a99cff; font: 600 10.5px/1 var(--mono); letter-spacing: .08em; cursor: pointer; padding: 2px; }
+        .sb-lib-view:hover { color: #fff; }
+        .sb-lib-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; min-height: 40px; scrollbar-width: thin; }
+        .sb-lib-thumb { width: 38px; height: 38px; flex: none; border-radius: 9px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .1); padding: 0; background: #111114; cursor: pointer; }
+        .sb-lib-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .sb-lib-empty { font-size: 12px; color: var(--ink-3); padding: 8px 4px; line-height: 1.5; }
+        .studio-panel { position: absolute; inset: 0; z-index: 30; overflow-y: auto; background: #08080b; display: flex; flex-direction: column; }
+        .studio-panel[hidden] { display: none !important; }
+        .spanel-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, .06); position: sticky; top: 0; background: rgba(10, 10, 14, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); z-index: 2; }
+        .spanel-head h3 { margin: 0; font-size: 17px; color: #fff; }
+        .spanel-sub { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+        .spanel-body { padding: 22px 22px 44px; max-width: 860px; width: 100%; margin: 0 auto; }
+        .lib-sec-head { display: flex; align-items: center; gap: 8px; margin: 4px 2px 12px; }
+        .lib-sec-head > span:first-child { font-size: 15px; font-weight: 700; color: #fff; }
+        .lib-count { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+        .lib-chev { margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); color: var(--silver); cursor: pointer; }
+        .lib-doc-card { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 15px 16px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); color: var(--ink-2); margin-bottom: 10px; cursor: pointer; transition: background .15s, border-color .15s; }
+        .lib-doc-card:hover { background: rgba(255, 255, 255, .07); border-color: rgba(139, 123, 255, .4); }
+        .lib-doc-card > i { color: #93c5fd; font-size: 19px; margin-top: 2px; flex: none; }
+        .lib-doc-txt { flex: 1; min-width: 0; }
+        .lib-doc-title { color: #fff; font-weight: 600; font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lib-doc-date { color: var(--ink-3); font-size: 12px; display: block; margin-top: 3px; }
+        .lib-style-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 20px 18px; border-radius: 18px; background: linear-gradient(135deg, #12151f, #1c2338 60%, #11141c); border: 1px solid rgba(255, 255, 255, .09); color: #e4e4e7; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: border-color .15s; }
+        .lib-style-card:hover { border-color: rgba(139, 123, 255, .5); }
+        .lib-style-card > i:first-child { font-size: 24px; color: #9ca3af; }
+        .lib-style-card > i:last-child { margin-left: auto; color: var(--ink-3); }
+        .lib-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .lib-thumb { aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); padding: 0; background: #111114; cursor: pointer; }
+        .lib-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .biz-hero { text-align: center; padding: 6px 10px 20px; }
+        .biz-hero > i { font-size: 26px; color: #fff; }
+        .biz-hero h4 { margin: 10px 0 6px; font-size: 26px; color: #fff; letter-spacing: -.02em; }
+        .biz-hero p { margin: 0; color: var(--ink-2); font-size: 14px; }
+        .biz-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+        .biz-card { text-align: left; padding: 18px; border-radius: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015)); border: 1px solid rgba(255, 255, 255, .08); color: var(--ink-2); cursor: pointer; transition: transform .16s, border-color .16s; }
+        .biz-card:hover { transform: translateY(-2px); border-color: rgba(139, 123, 255, .5); }
+        .biz-card-ic { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #2a12cf, #1700ad); color: #fff; font-size: 19px; }
+        .biz-card-ic i, .sb-nav-row i, .biz-hero > i, .biz-shortcuts button i { line-height: 1; }
+        .biz-card-ic i { font-size: 20px; display: block; }
+        .biz-card b { display: block; color: #fff; font-size: 15px; margin: 12px 0 5px; }
+        .biz-card span { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+        .biz-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .biz-chip { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09); color: var(--ink-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .biz-chip.on { background: #f4f4f5; color: #0b0b0d; border-color: transparent; }
+        .biz-prompt-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 13px 15px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); color: var(--silver); font-size: 14px; margin-bottom: 8px; cursor: pointer; transition: background .15s, border-color .15s; }
+        .biz-prompt-row:hover { background: rgba(255, 255, 255, .07); border-color: rgba(139, 123, 255, .4); }
+        .biz-prompt-row i { margin-left: auto; color: var(--ink-3); flex: none; }
+        .biz-shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .biz-shortcuts button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 14px; border-radius: 15px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); color: var(--silver); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+        .biz-shortcuts button:hover { background: rgba(255, 255, 255, .07); border-color: rgba(139, 123, 255, .4); }
+        .biz-shortcuts button i { color: #a99cff; font-size: 17px; }
+        @media (max-width: 760px) {
+            .biz-cards, .biz-shortcuts { grid-template-columns: 1fr 1fr; }
+        }
         /* ============ MODALS & TOAST (OBSIDIAN) ============ */
         .modal {
             position: fixed; inset: 0; z-index: 180; display: none; align-items: center; justify-content: center;
@@ -2283,59 +3055,73 @@
                     <img src="assets/icons/bluebrands-codexis-512.png" alt="">
                     <span class="dw-brand-txt"><b>CODEXIS</b><em>Blubrands AI Workspace</em></span>
                 </a>
-                <button class="new-chat-btn" id="desktopWelcomeNewChat" type="button"><i class="bi bi-plus-lg"></i> New chat</button>
+                <button class="new-chat-btn dw-newchat" id="desktopWelcomeNewChat" type="button"><i class="bi bi-plus-lg"></i><span>New chat</span></button>
                 <div class="dw-label"><span>Projects</span></div>
-                <button class="dw-quick" id="desktopWelcomeOpenFolder" type="button"><i class="bi bi-folder2-open"></i> Open folder</button>
-                <button class="dw-quick" id="desktopWelcomeOpenFiles" type="button"><i class="bi bi-file-earmark-code"></i> Open files</button>
+                <button class="dw-quick" id="desktopWelcomeOpenFolder" type="button"><span class="dw-quick-ic"><i class="bi bi-folder2-open"></i></span><span>Open folder</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                <button class="dw-quick" id="desktopWelcomeOpenFiles" type="button"><span class="dw-quick-ic"><i class="bi bi-file-earmark-code"></i></span><span>Open files</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                                <button class="dw-quick" id="desktopWelcomeLibrary" type="button"><span class="dw-quick-ic"><i class="bi bi-grid"></i></span><span>Library</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                <button class="dw-quick" id="desktopWelcomeBusiness" type="button"><span class="dw-quick-ic"><i class="bi bi-briefcase"></i></span><span>Business tools</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
                 <div class="dw-label"><span>Recent chats</span><span id="desktopWelcomeHistoryCount">0</span></div>
                 <div class="dw-list" id="desktopWelcomeHistoryList"></div>
                 <div class="dw-foot">
-                    <div class="dw-ver">CODEXIS v1.0.10</div>
+                    <p class="dw-foot-note">Project folders stay<br>on this machine.</p>
+                    <div class="dw-ver">CODEXIS v1.0.11</div>
                 </div>
             </aside>
             <div class="dw-main">
+                <div class="dw-glow dw-glow-a"></div>
+                <div class="dw-glow dw-glow-b"></div>
                 <div class="dw-top">
-                    <h3><i class="bi bi-stars"></i> What are we building today?</h3>
+                    <div class="dw-top-title">
+                        <span class="dw-top-ic"><i class="bi bi-stars"></i></span>
+                        <span><b>CODEXIS Studio</b><em><span class="dw-ready-dot"></span>Workspace ready</em></span>
+                    </div>
                     <div class="dw-chip-actions">
-                        <button class="sb-auth-btn" id="desktopWelcomeAccount" type="button">
+                        <button class="sb-auth-btn dw-account" id="desktopWelcomeAccount" type="button">
                             <span class="sb-auth-dot" id="desktopWelcomeDot"></span><span>Account</span>
                         </button>
                     </div>
                 </div>
                 <div class="dw-body">
                     <div class="dw-center">
-                        <div class="dw-logo"><img src="assets/icons/bluebrands-codexis-512.png" alt="CODEXIS"></div>
-                        <h1 class="dw-title">Create fliers, sites, apps &amp; code with AI.</h1>
-                        <p class="dw-sub">Describe what you want and Blubrands Ai Studio generates it — right here in your desktop workspace.</p>
+                        <div class="dw-orb"><img src="assets/icons/bluebrands-codexis-512.png" alt="CODEXIS"></div>
+                        <div class="dw-eyebrow"><i class="bi bi-stars"></i> CODEXIS · Blubrands AI</div>
+                        <h1 class="dw-title">What are we <span class="dw-grad">building</span> today?</h1>
+                        <p class="dw-sub">Describe it in one line — CODEXIS drafts fliers, websites, apps, artwork and code right here on your desktop.</p>
                         <div class="dw-prompt">
                             <textarea id="desktopWelcomePrompt" rows="1" placeholder="Describe a flier, website, picture or app…" aria-label="Start a prompt"></textarea>
                             <div class="dw-prompt-bar">
-                                <span class="dw-hint"><i class="bi bi-keyboard"></i> Enter to send</span>
-                                <button class="dw-go" id="desktopWelcomePromptSend" type="button">Generate <i class="bi bi-arrow-up-right"></i></button>
+                                <span class="dw-hint"><i class="bi bi-keyboard"></i> <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line</span>
+                                <button class="dw-go" id="desktopWelcomePromptSend" type="button">Generate <i class="bi bi-arrow-up"></i></button>
                             </div>
                         </div>
                         <div class="dw-grid">
-                            <button class="cw-card desktop-starter" type="button" data-welcome-prompt="Generate a bold AI poster for a Harare tech meetup">
+                            <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="flier">
                                 <span class="cw-card-ic"><i class="bi bi-easel2"></i></span>
                                 <div><b>Design a flier</b><span>Print-ready event posters</span></div>
+                                <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
-                            <button class="cw-card desktop-starter" type="button" data-welcome-prompt="Create a website for a Zimbabwean small business">
+                            <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="website">
                                 <span class="cw-card-ic"><i class="bi bi-window"></i></span>
                                 <div><b>Build a website</b><span>React with live preview</span></div>
+                                <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
-                            <button class="cw-card desktop-starter" type="button" data-welcome-prompt="Generate a picture of Victoria Falls at golden hour">
+                            <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="picture">
                                 <span class="cw-card-ic"><i class="bi bi-image"></i></span>
                                 <div><b>Generate artwork</b><span>HD AI images</span></div>
+                                <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
-                            <button class="cw-card desktop-starter" type="button" data-welcome-prompt="Write Python code to automate a task">
+                            <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="chat">
                                 <span class="cw-card-ic"><i class="bi bi-code-slash"></i></span>
                                 <div><b>Write code</b><span>Python, JS &amp; more</span></div>
+                                <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
                         </div>
                         <div class="dw-actions">
-                            <button class="new-chat-btn" id="desktopStartChat" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(false)"><i class="bi bi-chat-dots"></i> Open AI Studio</button>
-                            <button class="sb-auth-btn" id="desktopWelcomeHistory" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(true)"><i class="bi bi-clock-history"></i> Continue chat</button>
+                            <button class="new-chat-btn dw-cta-main" id="desktopStartChat" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(false)"><i class="bi bi-chat-dots"></i> Open AI Studio</button>
+                            <button class="sb-auth-btn dw-cta-ghost" id="desktopWelcomeHistory" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(true)"><i class="bi bi-clock-history"></i> Continue chat</button>
                         </div>
+                        <p class="dw-micro">Open a project folder and CODEXIS reads your code in context — nothing leaves this machine until you ask.</p>
                     </div>
                 </div>
             </div>
@@ -2350,8 +3136,26 @@
 
                 <div class="chat-container rv" id="chatContainer">
                     <aside class="chat-sidebar" id="chatSidebar">
+                        <div class="cx-only cx-sb-chrome">
+                            <div class="cx-traffic" aria-hidden="true"><span class="cx-dot-r"></span><span class="cx-dot-y"></span><span class="cx-dot-g"></span></div>
+                            <button class="cx-sb-collapse" id="cxSidebarCollapse" type="button" title="Toggle sidebar"><i class="bi bi-layout-sidebar"></i></button>
+                        </div>
+                        <button class="cx-only cx-ws-btn" id="cxWorkspaceBtn" type="button" title="CODEXIS Workspace">
+                            <span class="cx-ws-badge"><i class="bi bi-grid-fill"></i></span>
+                            <span class="cx-ws-name">Codexis</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
                         <div class="chat-sb-top">
-                            <button class="new-chat-btn" id="newChatBtn"><i class="bi bi-plus-lg"></i> New chat</button>
+                            <button class="new-chat-btn" id="newChatBtn"><i class="bi bi-house-door"></i> All Spaces · New chat</button>
+                                <div class="sb-nav">
+                                    <button class="sb-nav-row" id="sbLibraryBtn" type="button"><i class="bi bi-folder"></i><span>Knowledgebase</span><span class="sb-nav-count" id="sbLibraryCount">0</span></button>
+                                    <button class="sb-nav-row" id="sbBusinessBtn" type="button"><i class="bi bi-briefcase"></i><span>Business tools</span></button>
+                                </div>
+                            <div class="cx-only cx-folders-head">
+                                <button class="cx-folders-toggle open" id="cxFoldersToggle" type="button">Folders <i class="bi bi-chevron-right"></i></button>
+                                <button class="cx-folders-add" id="cxFoldersAdd" type="button" title="Open project folder"><i class="bi bi-plus"></i></button>
+                            </div>
+                            <div class="cx-only cx-folders-list" id="cxFoldersList"></div>
                             <div class="desktop-native-project" id="desktopNativeProject">
                                 <div class="desktop-project-actions">
                                     <button type="button" id="desktopOpenFolder"><i class="bi bi-folder2-open"></i> Open folder</button>
@@ -2367,7 +3171,11 @@
                         </div>
                         <div class="history-label"><span><i class="bi bi-clock-history"></i> History</span><span><span id="historyCount">1</span><button class="hist-clear" type="button" data-open="popConfirm" title="Clear all chats"><i class="bi bi-trash3"></i></button></span></div>
                         <div class="history-list" id="historyList"></div>
-                        <div class="sidebar-foot">
+                                                    <div class="sb-lib">
+                                <div class="sb-lib-head"><span>Library</span><button type="button" class="sb-lib-view" id="sbLibraryViewAll">View all</button></div>
+                                <div class="sb-lib-strip" id="sbLibraryStrip"></div>
+                            </div>
+                            <div class="sidebar-foot">
                             <button class="sb-auth-btn" id="sidebarAuthBtn" type="button">
                                 <span class="sb-auth-dot" id="sidebarAuthDot"></span>
                                 <span id="sidebarAuthText">Sign in to unlock AI</span>
@@ -2377,6 +3185,76 @@
                     <div class="sb-backdrop" id="sbBackdrop" aria-hidden="true"></div>
 
                     <div class="chat-main">
+                <div class="studio-panel" id="libraryPanel" hidden>
+                    <div class="spanel-head">
+                        <span class="cx-only cx-nav-arrows">
+                            <button type="button" data-close-panel title="Back to chat" aria-label="Back to chat"><i class="bi bi-chevron-left"></i></button>
+                            <button type="button" id="cxKbForward" title="Feeds" aria-label="Switch to Feeds"><i class="bi bi-chevron-right"></i></button>
+                        </span>
+                        <button class="icon-btn" type="button" data-close-panel aria-label="Back to chat"><i class="bi bi-arrow-left"></i></button>
+                        <h3>Knowledgebase</h3>
+                        <span class="spanel-sub" id="libMediaCount"></span>
+                        <span style="flex:1"></span>
+                        <button class="icon-btn" id="libNewChatTop" type="button" title="New chat"><i class="bi bi-chat-dots"></i></button>
+                    </div>
+                    <div class="spanel-body">
+                        <div class="cx-only cx-kb-title-row">
+                            <button class="cx-kb-plus" id="cxKbAddBtn" type="button" title="Add files or start new chat"><i class="bi bi-plus-lg"></i></button>
+                            <span class="cx-kb-divider" aria-hidden="true"></span>
+                            <h2>Knowledgebase</h2>
+                        </div>
+                        <div class="cx-only cx-kb-tabs" role="tablist">
+                            <button class="cx-kb-tab on" id="cxTabContent" type="button" role="tab" aria-selected="true"><i class="bi bi-folder-symlink"></i><span>Content</span></button>
+                            <button class="cx-kb-tab" id="cxTabFeeds" type="button" role="tab" aria-selected="false"><i class="bi bi-broadcast"></i><span>Feeds</span></button>
+                        </div>
+                        <div class="cx-kb-pane" id="cxPaneContent">
+                            <div class="cx-only cx-kb-table" id="cxKbTable"></div>
+                        </div>
+                        <div class="cx-kb-pane" id="cxPaneFeeds" hidden>
+                            <div class="lib-sec-head cx-kb-legacy-head"><span>Documents</span><button class="lib-chev" id="libDocsToggle" type="button" aria-label="Toggle documents"><i class="bi bi-chevron-right"></i></button></div>
+                            <div id="libDocs"></div>
+                            <div class="lib-sec-head" style="margin-top:26px"><span>Styles</span></div>
+                            <button class="lib-style-card" id="libStyleCard" type="button"><i class="bi bi-palette2"></i><span>Create a reusable style for your next project</span><i class="bi bi-arrow-up-right"></i></button>
+                            <div class="lib-sec-head" style="margin-top:26px"><span>Media</span><span class="lib-count" id="libMediaCount2"></span></div>
+                            <div id="libMedia"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="studio-panel" id="businessPanel" hidden>
+                    <div class="spanel-head">
+                        <button class="icon-btn" type="button" data-close-panel aria-label="Back to chat"><i class="bi bi-arrow-left"></i></button>
+                        <h3>Business tools</h3>
+                        <span style="flex:1"></span>
+                        <button class="icon-btn" id="bizNewChatTop" type="button" title="New chat"><i class="bi bi-chat-dots"></i></button>
+                    </div>
+                    <div class="spanel-body">
+                        <div class="biz-hero">
+                            <i class="bi bi-briefcase"></i>
+                            <h4>Your brand, your tools,<br>all in one place</h4>
+                            <p>Brand styles, finances and campaigns — powered by Luna in the same chat.</p>
+                        </div>
+                        <div class="biz-cards">
+                            <button class="biz-card" type="button" data-prompt="Help me set up a cohesive visual brand style guide (color palette, typography feel, photo direction, and graphic motifs) for my business. Ask me 2 quick questions first if needed."><span class="biz-card-ic"><i class="bi bi-palette2"></i></span><b>Create image styles for your brand</b><span>Colour palette, typography feel, photo direction and motifs that stay consistent.</span></button>
+                            <button class="biz-card" type="button" data-prompt="Help me analyze my business finances, pricing margins, monthly cash flow, and top ways to improve profit. Ask me for my rough numbers first."><span class="biz-card-ic"><i class="bi bi-graph-up-arrow"></i></span><b>Get insights about your finances</b><span>Cash flow, margins and the clearest moves to improve profit.</span></button>
+                            <button class="biz-card" type="button" data-prompt="Build a practical 2-week launch and social marketing campaign for my business, with content ideas, captions, and calls to action."><span class="biz-card-ic"><i class="bi bi-megaphone"></i></span><b>Plan campaigns that convert</b><span>A practical two-week launch plan with content, captions and CTAs.</span></button>
+                        </div>
+                        <div class="biz-chips" id="bizChips">
+                            <button class="biz-chip on" type="button" data-chip="brand">Build my brand</button>
+                            <button class="biz-chip" type="button" data-chip="finances">Analyze my finances</button>
+                            <button class="biz-chip" type="button" data-chip="market">Understand my market</button>
+                        </div>
+                        <div id="bizPromptList"></div>
+                        <div class="lib-sec-head" style="margin-top:26px"><span>Studio shortcuts</span></div>
+                        <div class="biz-shortcuts">
+                            <button type="button" data-fill="Design a 1080x1080 square flier for " data-mode="flier"><i class="bi bi-image"></i><span>Flier · 1080×1080 px</span></button>
+                            <button type="button" data-fill="Design an A6 portrait print flier for " data-mode="flier"><i class="bi bi-file-earmark"></i><span>Flier · A6 Print Size</span></button>
+                            <button type="button" data-fill="Create a website for " data-mode="website"><i class="bi bi-window"></i><span>Website</span></button>
+                            <button type="button" data-fill="Create an app for " data-mode="app"><i class="bi bi-phone"></i><span>App</span></button>
+                            <button type="button" data-fill="Create an image of " data-mode="picture"><i class="bi bi-camera"></i><span>Image</span></button>
+                            <button type="button" data-fill="Create a video of " data-mode="video"><i class="bi bi-play-btn"></i><span>Video</span></button>
+                        </div>
+                    </div>
+                </div>
                         <div class="chat-header">
                             <div class="chat-head-left">
                                 <button class="icon-btn" id="historyToggle" title="Toggle chat history"><i class="bi bi-layout-sidebar-inset"></i></button>
@@ -2419,11 +3297,11 @@
                                     </div>
                                     <div class="composer-right">
                                         <button type="button" class="db-chip" id="dbChip" title="Connected database — click to manage" style="display:none;"><i class="bi bi-database-fill"></i><span id="dbChipTxt">Database</span></button>
-                                        <label class="model-picker" title="Auto-switches with the task — pick a model to override until you change mode">
+                                        <label class="model-picker" style="display:none" title="Auto-switches with the task — pick a model to override until you change mode">
                                             <i class="bi bi-cpu"></i>
                                             <select id="modelSelect" aria-label="Choose AI model">
                                                 <option value="openai/gpt-6-sol">CODEXIS</option>
-                                                <option value="openai/gpt-6.2-sol">Six Minds</option>
+                                                <option value="gpt-6-luna">Six Minds</option>
                                                 <option value="openai-mini">Creator</option>
                                                 <option value="llama">Lablama</option>
                                                 <option value="grok">6th Sense</option>
@@ -2789,8 +3667,9 @@
                 <div class="pc-li"><i class="bi bi-arrow-repeat"></i><div><b>Self-updating</b> — new versions install themselves.</div></div>
             </div>
             <div class="pc-actions">
-                <a class="btn-quiet" href="dist/CODEXIS-Blubrands-AI-Setup-1.0.10.exe" download="CODEXIS-Blubrands-AI-Setup-1.0.10.exe"><i class="bi bi-download"></i> Install CODEXIS app <b style="font-weight:600; opacity:.7;">· Windows</b></a>
+                <a class="btn-quiet" href="dist/CODEXIS-Blubrands-AI-Setup-1.0.11.exe" download="CODEXIS-Blubrands-AI-Setup-1.0.11.exe"><i class="bi bi-download"></i> Install CODEXIS app <b style="font-weight:600; opacity:.7;">· Windows</b></a>
                 <a class="btn-quiet sec-btn" href="codexis-download.html">View download page</a>
+                <a class="btn-quiet sec-btn" href="website.zip" download="bluebrands-website.zip"><i class="bi bi-file-earmark-zip"></i> Full website (.zip)</a>
                 <button class="btn-quiet sec-btn" data-close>Later</button>
             </div>
         </div>
@@ -3309,15 +4188,9 @@
                     ['Harare, ZW · Tech Meetup Poster', 'Regenerated in HD · 9m ago']
                 ];
                 let dismissed = false, ti = 0;
-                toastClose?.addEventListener('click', () => { dismissed = true; liveToast.classList.add('away'); });
-                const syncToast = () => { if (!dismissed) liveToast.classList.toggle('away', scrollY < 320); };
-                addEventListener('scroll', syncToast, { passive: true }); syncToast();
-                setInterval(() => {
-                    if (dismissed || scrollY < 320) return;
-                    ti = (ti + 1) % feed.length;
-                    document.getElementById('toastTitle').textContent = feed[ti][0];
-                    document.getElementById('toastSub').textContent = feed[ti][1];
-                }, 5500);
+                // Calm policy: the activity toast no longer auto-shows on scroll.
+                toastClose?.addEventListener('click', () => liveToast.classList.add('away'));
+                liveToast.classList.add('away');
             }
 
             // '/' keyboard shortcut focuses hero prompt or AI input
@@ -3337,12 +4210,15 @@
         const AI_PROVIDER_BASE = 'https://gen.pollinations.ai';
         const CLASSIC_TEXT_BASE = 'https://text.pollinations.ai';
         const CLASSIC_IMAGE_BASE = 'https://image.pollinations.ai';
-        const BUILT_IN_KEYS = ['sk_kV6ogVbF5CfmxYzTH8FzmcByRd7a9zGb', 'sk_AV12c3rXib7Ygnj1vLImWEDcLgrZRjKd', 'sk_9RM9b1J7xVVLx0hIRxyC7lEHHMAyU7hY'];
+        // No API keys in the page (SixMinds/LIX pattern): the backend injects
+        // its server-side POLLINATIONS_API_KEY. A user-pasted key (Settings)
+        // is still honoured as an override via keyPool() below.
+        const BUILT_IN_KEYS = [];
         // Mobile app builds hand off to the CODEXIS AI desktop agent (folder-connected coding on your machine)
         const CODEXIS_DESKTOP_URL = 'https://codexis.ai/en/codexis-ai-2-0/desktop-aplikace';
         // Local portable build shipped with the site — served straight from the folder
-        const CODEXIS_DESKTOP_FILE = 'CodeXis-IDE-Portable-0.2.6.exe';
-        const CODEXIS_FILE_SIZE = '108 MB';
+        const CODEXIS_DESKTOP_FILE = 'dist/CODEXIS-Blubrands-AI-Portable-1.0.11.exe';
+        const CODEXIS_FILE_SIZE = '91 MB';
         let keyIndex = 0;
         function keyPool() {
             const pool = [], saved = localStorage.getItem('BlubrandsAi_pollinations_key') || localStorage.getItem('Bluebrands_pollinations_key');
@@ -3389,7 +4265,7 @@
                 renderUsageLine();
             } catch (e) { /* backend offline — keep last known state */ }
         }
-        let CHAT_MODEL = localStorage.getItem('BlubrandsAi_model') || localStorage.getItem('Bluebrands_model') || 'openai/gpt-6.2-sol';
+        let CHAT_MODEL = localStorage.getItem('BlubrandsAi_model') || localStorage.getItem('Bluebrands_model') || 'gpt-6-luna';
         let manualModelPick = false; // set when the user touches the dropdown; cleared on every mode switch (auto wins)
 
         const chatSection = document.getElementById('chatSection'), sendBtn = document.getElementById('sendBtn'), chatInput = document.getElementById('chatInput');
@@ -3491,7 +4367,7 @@
                     else usageState.chat = info.used + '/' + info.limit;
                     renderUsageLine();
                 }
-                try { openPop('popPlan'); } catch (e) {}
+                if (!document.body.classList.contains('desktop-app')) { try { openPop('popPlan'); } catch (e) {} }
                 throw err;
             }
             if (isAuthRequired(r)) {
@@ -3504,14 +4380,18 @@
         async function aiFetch(path, options) {
             options = options || {}; const pool = keyPool(); let res = null;
             const proxyUrl = '/api/ai?target=gen&path=' + encodeURIComponent(path);
-            for (let i = 0; i < pool.length; i++) {
-                const key = pool[(keyIndex + i) % pool.length];
-                const headers = Object.assign({}, options.headers || {}, { 'Authorization': 'Bearer ' + key });
+            // Server-managed key (default): one attempt, no Authorization —
+            // the backend injects POLLINATIONS_API_KEY and rotates server-side.
+            // A user-pasted key still rotates here on upstream 401/402/429.
+            const attempts = pool.length ? pool.map((_, i) => pool[(keyIndex + i) % pool.length]) : [null];
+            for (const key of attempts) {
+                const headers = Object.assign({}, options.headers || {});
+                if (key) headers['Authorization'] = 'Bearer ' + key;
                 if (authToken) headers['X-Auth-Token'] = authToken;
                 try { res = await fetch(proxyUrl, Object.assign({}, options, { headers })); }
                 catch (e) { if (e && e.name === 'AbortError') throw e; res = null; continue; }
                 if (isUsageLimit(res) || isAuthRequired(res)) return res;   // our backend answered — never rotate keys
-                if (res.status === 401 || res.status === 402 || res.status === 429) { keyIndex = (keyIndex + i + 1) % pool.length; continue; }
+                if ((res.status === 401 || res.status === 402 || res.status === 429) && attempts.length > 1) { keyIndex = (keyIndex + 1) % pool.length; continue; }
                 return res;
             }
             if (!res) throw new Error('Could not reach AI service.');
@@ -3697,9 +4577,19 @@
             sessions.sort((a, b) => b.updated - a.updated); if (sessions.length > 40) sessions = sessions.slice(0, 40);
             try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions)); }
             catch (e) {
-                // Storage full — retry once with attachment payloads stripped so chats still persist
+                // Storage full — retry once with attachment payloads and the oldest
+                // persisted images stripped (newest session keeps its Library media)
                 try {
-                    const light = sessions.map(s => Object.assign({}, s, { msgs: s.msgs.map(m => m.files ? Object.assign({}, m, { files: m.files.map(f => ({ name: f.name, kind: f.kind })) }) : m) }));
+                    const light = sessions.map((s, si) => Object.assign({}, s, {
+                        msgs: s.msgs.map(m => {
+                            let nm = m;
+                            if (m.files) nm = Object.assign({}, nm, { files: m.files.map(f => ({ name: f.name, kind: f.kind })) });
+                            if (si > 0 && nm.t === 'img' && String(nm.url || '').indexOf('data:') === 0 && String(nm.url).length > 300000) {
+                                nm = Object.assign({}, nm, { url: '' }); // becomes a Regenerate placeholder on reload
+                            }
+                            return nm;
+                        })
+                    }));
                     localStorage.setItem(SESSIONS_KEY, JSON.stringify(light));
                 } catch (e2) {}
             }
@@ -4348,7 +5238,14 @@
             box.querySelectorAll('.cw-card').forEach(btn => btn.addEventListener('click', () => {
                 const m = btn.dataset.mode;
                 if (m && modeLabels[m]) { applyMode(m); try { localStorage.setItem('BlubrandsAi_mode', m); } catch (e) {} }
-                sendMessage(btn.dataset.q, true); // always open with clarifying questions
+                const askMap = {
+                    flier: 'Sure — I can design a flier for you. What is it for? Share the event or business name, key details (date, location, offer), preferred size (e.g. 1080×1080 or A6), and colors/style before I generate anything.',
+                    website: 'Sure — I can build a website for you. What is the business or project name, who is it for, what pages or sections do you need, and what visual style/colors do you prefer?',
+                    app: 'Sure — I can plan a mobile app for you. What does the app do, who will use it, and what are the top 3 features or screens you want first?',
+                    picture: 'Sure — I can generate artwork for you. What would you like in the image, what mood/lighting, and what colors or style should I use?'
+                };
+                addMessage(askMap[m] || 'What would you like to create today? Share a few details and I will get started.', false);
+                chatInput?.focus();
             }));
             box.querySelector('#cwSignUpBtn')?.addEventListener('click', () => { showSettings(true); document.getElementById('localEmail')?.focus(); });
             box.querySelector('#cwSignInBtn')?.addEventListener('click', () => showSettings(true));
@@ -4374,7 +5271,7 @@
 
         const modelSelect = document.getElementById('modelSelect');
         function syncModelNick() { const opt = modelSelect.options[modelSelect.selectedIndex]; document.getElementById('modelNick').textContent = opt ? opt.text.split('·')[0].trim() : 'Six Minds'; }
-        modelSelect.value = CHAT_MODEL; if (modelSelect.value !== CHAT_MODEL) { CHAT_MODEL = 'openai/gpt-6.2-sol'; modelSelect.value = 'openai/gpt-6.2-sol'; }
+        modelSelect.value = CHAT_MODEL; if (modelSelect.value !== CHAT_MODEL) { CHAT_MODEL = 'gpt-6-luna'; modelSelect.value = 'gpt-6-luna'; }
         syncModelNick();
         modelSelect.addEventListener('change', () => { manualModelPick = true; CHAT_MODEL = modelSelect.value; localStorage.setItem('BlubrandsAi_model', CHAT_MODEL); syncModelNick(); const t = document.getElementById('modelAutoTag'); if (t) t.style.display = 'none'; });
 
@@ -4385,12 +5282,12 @@
            models are routed separately by the design-task table. Picking in the dropdown
            applies instantly and sticks until the next mode switch. */
         const TASK_CHAT_MODELS = {
-            chat: 'openai/gpt-6.2-sol',
+            chat: 'gpt-6-luna',
             flier: 'openai-mini',
             website: 'openai/gpt-6-sol',
             app: 'openai/gpt-6-sol',
-            picture: 'openai/gpt-6.2-sol',
-            video: 'openai/gpt-6.2-sol'
+            picture: 'gpt-6-luna',
+            video: 'gpt-6-luna'
         };
         const MSG_MODEL_RULES = [
             { id: 'openai/gpt-6-sol', re: /\b(html|css|javascript|typescript|react|node|python|sql|api|function|component|bug|refactor|regex|json|backend|frontend|php|java|swift|kotlin|git|deploy|website|landing page|webpage|web page|code|snippet)\b/i },
@@ -4407,7 +5304,7 @@
             const sel = document.getElementById('modelSelect');
             if (sel) {
                 sel.value = CHAT_MODEL;
-                if (sel.value !== CHAT_MODEL) { CHAT_MODEL = 'openai/gpt-6.2-sol'; sel.value = CHAT_MODEL; }
+                if (sel.value !== CHAT_MODEL) { CHAT_MODEL = 'gpt-6-luna'; sel.value = CHAT_MODEL; }
             }
             syncModelNick();
             const tag = document.getElementById('modelAutoTag');
@@ -4594,15 +5491,103 @@
         }
         const modelNameOf = id => IMAGE_MODEL_NAMES[id] || id;
 
-        /* Professional flyer pipeline: understand -> art direct -> generate clean art -> add exact text */
-        function flyerArtDirection(text) {
-            const t = String(text || '').toLowerCase();
-            if (/luxury|premium|elegant|jewellery|jewelry|hotel|wedding|gold|perfume/i.test(t)) return 'Luxury Premium: dark or restrained palette, Poppins ExtraBold/Black headlines, elegant hierarchy, metallic accents, dramatic studio lighting, refined asymmetric grid.';
-            if (/church|worship|gospel|concert|cinematic|music|festival|conference/i.test(t)) return 'Cinematic Event: large hero photography, atmospheric lighting, dramatic contrast, expressive Poppins headline, clear date/venue/CTA hierarchy.';
-            if (/corporate|company|professional|consulting|business|bank|insurance|real estate/i.test(t)) return 'Corporate Professional: strict editorial grid, disciplined brand palette, clean photography, generous margins, clear information hierarchy.';
-            if (/editorial|fashion|magazine|culture|art|minimal/i.test(t)) return 'Editorial Magazine: asymmetric magazine grid, layered imagery, strong cut-out masking, deliberate negative space, sophisticated Poppins typography.';
-            if (/sale|retail|bold|startup|tech|festival|party|creative|youth/i.test(t)) return 'Creative Contemporary: bold colour blocking, expressive Poppins headline, dynamic geometric shapes, energetic overlapping elements and one strong CTA.';
-            return 'Swiss Minimalist: precise editorial grid, strong Poppins type, restrained palette, sophisticated negative space, clean alignment and one dominant visual.';
+        /* Flyer system — imported from SixMinds/LIX (lix-app/src/ai.js): A6 print and
+           1080x1080 square only. The image model renders the FULL design including
+           typography (no separate copy draft, no overlay step), and generation is
+           never blocked on missing details. */
+        const FLYER_PRESETS = {
+            square: { id: 'square', label: '1080×1080', width: 1080, height: 1080 },
+            a6: { id: 'a6', label: 'A6 Print', width: 1050, height: 1480 }
+        };
+        function isFlyerPrompt(text) {
+            const t = String(text || '').split('\n\nKnown user')[0];
+            if (/\b(fliers?|flyers?|posters?|brochures?|banners?|business cards?|invitations?|logos?)\b/i.test(t)) return true;
+            if (/\b(photo|photograph|picture)\s+of\b/i.test(t)) return false;
+            const topic = /\b(church|sunday|tgif|conference|seminar|speaker|service|program|worship|outreach|summit|launch|promo|workshop|concert|webinar|greeting|announcement|announce|business|corporate|company|brand|product|sale|shop|store|restaurant|expo|advert\w*|promotion)\b/i.test(t);
+            const intent = /\b(design|create|make|generate|draw|render|advert\w*|promot\w+|announce\w*|invit\w+|graphic)\b/i.test(t);
+            return topic && intent;
+        }
+        function flyerWantsNoPhoto(t) {
+            return /\b(without (a |any )?(photo|picture|image|person|people)|no (photo|picture|image|images|person|people|human)|text[- ]only|typography[- ]only|typography[- ]led|graphic[- ]only|abstract (only|background)|images? not (needed|required)|without pictures?)\b/i.test(t);
+        }
+        function flyerWantsPhoto(t) {
+            if (flyerWantsNoPhoto(t)) return false;
+            return /\b(photo|photograph|portrait|headshot|cutout|cut[- ]out|picture of (a|an|the|my|our)|image of (a|an|the|my|our)|featuring (a|an|the|our)|guest speaker|speaker\s*[:\-]|hosted by|meet (the|our) speaker|speaker spotlight|with (a|an|our|the) (woman|man|lady|girl|guy|speaker|pastor|minister|host|ceo|founder))\b/i.test(t)
+                || /\b(pastor|minister|prophet|prophetess|bishop|apostle|ceo|founder|chairman|chairperson)\b.{0,24}\b(guest|speaker|host|featuring)\b/i.test(t)
+                || /\b(pst\.?|pastor|dr\.?|mr\.?|mrs\.?|ms\.?|prof\.?|bishop|apostle|minister|ceo|founder|chairman)\s+[A-Z][a-z]+/i.test(t);
+        }
+        function isBusinessFlyerPrompt(t) {
+            return /\b(business|corporate|company|brand|product|promo|promotion|sale|discount|shop|store|restaurant|real estate|realtor|agency|consulting|conference|summit|expo|launch|small business|entrepreneur|pricing|price|offer|black friday|marketing|freelance|salon|clinic|logistics|farming|construction)\b/i.test(t);
+        }
+        const FLYER_PALETTES = [
+            { re: /\b(church|gospel|worship|sermon|prayer|sunday|grace|faith|bible|pastor|minister|outreach|fellowship|anniversary|thanksgiving)\b/i,
+              desc: 'Sunday/worship palette — pick ONE: fiery orange + white + charcoal, royal cobalt blue + white, emerald green + white, or a deep crimson/maroon gradient.' },
+            { re: /\b(love|marriage|wedding|valentine|heart|romance|engagement)\b/i,
+              desc: 'Romance palette — warm off-white textured background + deep red/crimson + black + a warm gold accent.' },
+            { re: /\b(youth|festival|music|concert|party|club|sport|fitness|games|camp|set apart)\b/i,
+              desc: 'Youth/energy palette — deep indigo/purple base + neon lime + cyan accents.' },
+            { re: /\b(sale|discount|promo|shop|store|restaurant|food|black friday|clearance|offer|deal|price)\b/i,
+              desc: 'Retail palette — bold red/orange gradient + white + black, with a yellow or white price/offer chip.' },
+            { re: /\b(nature|eco|farm|harvest|construction|rebuilding|healing|health|medical|wellness)\b/i,
+              desc: 'Organic palette — warm gold/amber gradient + deep brown or forest green + off-white.' },
+            { re: /\b(business|corporate|company|agency|consulting|finance|real estate|realtor|expo|summit|conference|webinar|workshop|tech|startup|software)\b/i,
+              desc: 'Business palette — deep navy/indigo or charcoal base + ONE vivid accent (electric blue, teal, gold or orange) + white; a smooth premium gradient, never rainbow.' }
+        ];
+        function pickFlyerPalette(t) {
+            const strongWorship = /\b(church|gospel|worship|sermon|congregation|choir|pastor|prayer|fellowship|bible)\b/i.test(t);
+            if (!strongWorship && /\b(sale|discount|clearance|black friday|deal)\b/i.test(t)) {
+                return 'Retail palette — bold red/orange gradient + white + black, with a yellow or white price/offer chip.';
+            }
+            if (!strongWorship && isBusinessFlyerPrompt(t)) {
+                return 'Business palette — deep navy/indigo or charcoal base + ONE vivid accent (electric blue, teal, gold or orange) + white; a smooth premium gradient, never rainbow.';
+            }
+            for (const p of FLYER_PALETTES) if (p.re.test(t)) return p.desc;
+            return 'Palette — modern commercial default: deep navy/indigo base + ONE vivid accent (electric blue, teal, gold or orange) + white with a smooth premium gradient. Use an orange/cobalt/emerald/crimson family only when the subject clearly calls for it.';
+        }
+        function pickFlyerDimensions(text) {
+            const t = String(text || '');
+            if (/\b(a6|portrait|vertical|print|handout|brochure|1050\s*x\s*1480|1240\s*x\s*1748)\b/i.test(t)) return FLYER_PRESETS.a6;
+            return FLYER_PRESETS.square;
+        }
+        function applyFlyerStyleGuide(prompt, dims) {
+            const raw = String(prompt || '').trim();
+            if (!isFlyerPrompt(raw)) return raw;
+            const format = dims.id === 'a6'
+                ? 'ISO A6 vertical portrait print flier (105:148 ratio)'
+                : '1080x1080 square social media flier (1:1 ratio)';
+            const withPhoto = flyerWantsPhoto(raw);
+            const business = isBusinessFlyerPrompt(raw);
+            const bluebrands = /\bblue?brands?\b/i.test(raw);
+            return [
+                raw,
+                'Professional modern Photoshop-style commercial flyer design, ' + format + ', ultra-clean, smooth, catchy and print-ready. Render the COMPLETE finished flier WITH all headline typography and text as part of the design — this is the final artwork, not a blank background.',
+                withPhoto
+                    ? 'PHOTO MODE: feature one confident studio-cutout person (the requested/named subject only) as the hero — clean sharp-edge cut-out, photorealistic skin, sharp focus, natural hands, no distorted faces or extra limbs. Place them left, centre or bottom-centre, slightly overlapping the oversized headline and background shapes for depth, with a subtle rim glow/halo separating them from the backdrop and a soft shadow grounding them.'
+                    : 'NO-PHOTO MODE: absolutely NO people, faces or photographs anywhere. The layout must still feel full and premium — carry it with layered gradients, oversized display typography, ghost letters/numbers, geometric colour blocks, ribbons, icon rows and structured info cards. Formatting, alignment and spacing do the heavy lifting: balance the composition, never leave big empty dead zones, never let it look like plain text on a coloured rectangle.',
+                'TOPIC FIDELITY (critical): use only imagery, motifs and colours that belong to the stated subject. Unless the request is explicitly about church/faith/worship, include ZERO religious elements — no crosses, church buildings, praying hands, halos, doves or open Bibles, and no worship/event wording. A business, product or commercial flier must look like a premium commercial advert, never like a church or Sunday-service poster.',
+                (bluebrands
+                    ? 'BRAND IDENTITY — BLUEBRANDS (established brand profile, always apply exactly when Bluebrands is the subject): primary colour sky blue #38BDF8, secondary deep navy #0B1F3A, clean white space, Poppins-style geometric sans wordmark "Bluebrands" in one corner, modern premium minimal tech/software look. Never invent a different colour identity for Bluebrands; sky blue #38BDF8 + deep navy #0B1F3A + white every time.'
+                    : ''),
+                'STROKES & OUTLINES: soft, thin, subtle strokes only — fine hairline dividers and fine icon strokes. NO heavy black outlines, NO thick borders, NO loud stroke or drop-shadow effects, no sticker/cartoon look. Separate shapes with colour contrast and clean spacing, not outlines.',
+                'ZONE GRID & LAYOUT DISCIPLINE (formatting is critical): plan the canvas on an invisible grid with consistent outer margins (~7-9% of the canvas) and ONE alignment axis (everything left-aligned to the same margin, or perfectly centre-aligned — never mixed). Visual weight: headline ~60%, subject ~25%, information ~15%. MAXIMUM four information elements in total (e.g. headline + ONE detail pill + small subline + CTA) — never cram date, time, venue, contacts, prices and sponsors together; pick the headline, one primary detail and one call-to-action and leave generous breathing room around everything. Zones: (1) top brand zone — small logo/emblem badge in one corner only if relevant; (2) headline zone — oversized display headline in 2-3 tightly stacked lines; (3) subject zone (photo mode only); (4) ONE info element — a single rounded pill/card with the key date/time/venue line, or a speaker name bar if provided; (5) footer zone — one clean contact/CTA line only if supplied. Equal spacing rhythm between blocks, matching gutters, nothing floating randomly, nothing overlapping except the intentional photo/headline layering in photo mode.',
+                'BACKGROUND & GRADIENTS: smooth high-quality gradients (one hue deepening toward a darker/lighter edge, a two-colour blend, or a bold diagonal split colour-block) with layered depth — oversized low-opacity ghost letters/numbers, subtle circles, diagonal shapes or soft ribbons, and a faint grain/fabric/doodle texture only where it fits. Crisp edges, banding-free, generous negative space, nothing cluttered.',
+                'TYPE SYSTEM (nice fonts, BOLD x THIN contrast): use a modern geometric/grotesque display sans (Montserrat, Poppins, Archivo, Anton or similar) for headlines in UPPERCASE, mixing ultra-BOLD weights with THIN/light weights inside the same headline for contrast (e.g. thin "SUNDAY" stacked above bold "GRACE"); tight headline leading; letter-spaced small-caps labels (t h e m e :); ONE expressive brush-script accent word (Grace, Tgif!, Theme, Partner) overlapping the headline in a contrasting colour; supporting copy in clean regular sans, small and airy. Crystal-clear, correctly spelled, perfectly kerned — never distorted, stretched or garbled.',
+                'REAL ICONS: crisp flat vector glyphs that look like the real icons — WhatsApp, Instagram, TikTok, Facebook, phone, globe, map pin, calendar, clock, mail — drawn with SOFT FINE consistent strokes in one accent colour (never thick, never heavy-outlined), used sparingly (max 2-3) inside pills and the footer bar. No clipart, no emoji, no cartoon art, no fake or invented company/sponsor logos — only render a logo or sponsor strip if real logos were supplied.',
+                'Accuracy rule: only include dates, times, venues, speaker names, prices, themes, links or contact details that are explicitly given in the request — never invent them; omit any detail that was not provided.',
+                business
+                    ? 'BUSINESS STYLE (modern cut, Photoshop-grade): premium corporate/commercial look — deep brand palette or a bold two-tone gradient, subtle diagonal "modern cut" colour blocks (soft edges, no hard heavy outlines), a clean logo badge in one corner, one strong benefit headline + at most 2 short value lines each paired with a small real icon (check, tag, chart, rocket, shield), an optional single price/offer or date chip, generous whitespace, and ONE clear gradient call-to-action button or footer line (Call Now, Register, Shop Now). Smooth retouched commercial finish like a professional Photoshop advert — flat, perfectly aligned, print-ready, catchy at a glance, with breathing room everywhere.'
+                    : 'EVENT STYLE: dramatic gradient, one hero headline with a script accent, optional guest/speaker name block if provided, ONE date/time/venue pill if provided, and a single footer contact line if supplied — like a professional conference or product-launch social flier. Calm, spacious and uncluttered.',
+                pickFlyerPalette(raw),
+                'QUALITY: smooth banding-free gradients, razor-sharp anti-aliased text, crisp cut-out edges, soft thin strokes only (no heavy outlines anywhere), perfect alignment on one margin axis, balanced margins, generous whitespace, flat head-on view (no camera-on-paper mockup, no perspective skew), consistent fine icon style, at most four information elements total, no watermarks, no blur, no gibberish text, no extra limbs, no cluttered overlaps. The result must look like a professional designer modern flier — smooth, calm, perfectly arranged, bold headline but gentle details, instantly catchy and still readable at thumbnail size.'
+            ].join(' ');
+        }
+        function capImagePrompt(prompt, maxChars) {
+            const s = String(prompt || '');
+            const cap = maxChars || 6500;
+            if (s.length <= cap) return s;
+            const head = Math.floor(cap * 0.45);
+            const tail = cap - head - 1;
+            return s.slice(0, head) + ' ' + s.slice(-tail);
         }
         function extractFlyerText(text) {
             const raw = String(text || '').replace(/[\n\r]+/g, ' ').trim();
@@ -4611,20 +5596,6 @@
             const cta = (raw.match(/\b(call|book|order|visit|register|join|contact|whatsapp|rsvp)[^.!?]*[.!?]?/i) || [])[0] || 'CALL NOW';
             const details = words.filter(w => /(@|\b\d{1,2}:\d{2}|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|\b\d{10,}\b)/i.test(w)).join(' · ');
             return { headline: headline.toUpperCase().slice(0, 60), cta: cta.replace(/^\s*[-–—]\s*/, '').toUpperCase().slice(0, 45), details };
-        }
-        function buildFlyerArtPrompt(text) {
-            const style = flyerArtDirection(text);
-            const exact = extractFlyerText(text);
-            return 'Act as a senior creative director and advertising art director. ' +
-                'Create premium, print-ready, A4 portrait commercial flyer artwork at 1024x1536 resolution. ' +
-                'DESIGN STYLE: ' + style + ' ' +
-                'TYPOGRAPHY: Poppins ExtraBold/Black main headline, Poppins SemiBold secondary, Poppins Regular body, Poppins Medium uppercase labels, bold geometric numbers and dates. ' +
-                'COMPOSITION: structured editorial grid, generous margins, asymmetric layout where appropriate, one dominant hero visual, clear header/headline/visual/details/footer relationships, deliberate overlaps only, sophisticated negative space. ' +
-                'IMAGE: premium commercial photography or realistic 3D matched to the subject, natural anatomy and texture for people, believable studio/environmental lighting, realistic shadows, controlled highlights, professional colour grading. ' +
-                'COLOUR: one dominant brand colour, one or two supporting colours, strong contrast and accessible accent. No random gradients or unrelated decoration. ' +
-                'QUALITY: Adobe Illustrator/Photoshop finish, clean masking and edges, crisp design, consistent spacing, high resolution, print-quality presentation. ' +
-                'Do not invent names, dates, phone numbers, addresses or logos. Leave clear open areas for the exact headline, details and CTA; do not add random readable text. ' +
-                'Suggested headline direction only (must be overlaid separately for exact spelling): ' + exact.headline + '. Subject/brief: ' + text;
         }
 
         /* An attached image + an editing instruction = edit the existing design (FLUX Kontext Pro) */
@@ -4652,7 +5623,14 @@
                 const blob = await res.blob();
                 if (!blob.type || !blob.type.startsWith('image')) throw new Error(modelNameOf(modelId) + ' returned a non-image response.');
                 const ext = blob.type.includes('svg') ? 'svg' : blob.type.includes('jpeg') ? 'jpg' : 'png';
-                return { url: URL.createObjectURL(blob), mode: 'keyed', model: modelId, name: modelNameOf(modelId), ext };
+                // Persist small images as data URLs so they survive reloads in
+                // chat + Library (blob: URLs die with the session). Larger ones
+                // stay session-only blobs; saveSessions sheds oldest first if full.
+                let url = URL.createObjectURL(blob);
+                if (blob.size <= 1500000) {
+                    try { url = await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); }); } catch (e) {}
+                }
+                return { url, mode: 'keyed', model: modelId, name: modelNameOf(modelId), ext };
             };
             let firstError;
             try { return await renderWith(model); }
@@ -4762,6 +5740,16 @@
         async function streamIntoChat(prompt, system, content) {
             const rec = { t: 'text', text: '' };
             pushRecord(rec);
+            // One placeholder only: retire the standalone typing pill and show
+            // its dots+label inside this bubble until the first token lands
+            // (previously typing pill + empty message shell showed together).
+            const typingLabel = document.getElementById('typingLabel')?.textContent || 'Thinking…';
+            hideTyping();
+            const shell = recEls.get(rec);
+            if (shell) {
+                shell.innerHTML = '<span class="typing-row"><span class="typing"><i></i><i></i><i></i></span><span class="typing-label">' + typingLabel.replace(/</g, '&lt;') + '</span></span>';
+                shell.classList.add('streaming');
+            }
             let seen = false, fmtScheduled = false;
             const onDelta = (txt, isFinal) => {
                 rec.text = txt;
@@ -4916,7 +5904,7 @@
 
             // Clarifying-question gate: light first brief in a creation mode → ask first
             const sess = activeSession();
-            const creationGate = !files.length && CREATION_INTENTS.indexOf(intent) > -1;
+            const creationGate = !files.length && intent !== 'flier' && CREATION_INTENTS.indexOf(intent) > -1; // fliers never gated (LIX rule)
             const askClarify = creationGate && !sess.clarified && (forceClarify || briefIsThin(input));
             if (creationGate && !askClarify && !sess.clarified) { sess.clarified = true; saveSessions(); }
 
@@ -4944,13 +5932,15 @@
                     if (String(asked || '').trim()) { sess.clarified = true; saveSessions(); }
                 }
                 else if (intent === 'flier') {
-                    try { await streamIntoChat('Prepare the exact professional flier content and art-direction plan for: ' + input, roleSystem('You are the flyer content director. Extract and preserve every supplied fact exactly; do not invent any information. Output this exact structure: 1) Brand/Organisation, 2) Main Headline, 3) Subheadline, 4) Key Details, 5) Date/Time/Venue, 6) Contact/CTA, 7) Art Direction (Swiss Minimalist / Luxury Premium / Creative Contemporary / Corporate Professional / Cinematic Event / Editorial Magazine), 8) Colour Palette, 9) Hero Image Direction. Use Poppins hierarchy in the planning: ExtraBold/Black headline, SemiBold subheadline, Medium uppercase labels, Regular supporting copy. Keep copy short, punchy and truthful. For missing information say NOT PROVIDED rather than inventing it. No artwork in this response.')); }
-                    catch (e) { addMessage('Flier copy draft for: ' + input); }
+                    // SixMinds/Luna protocol: never block on missing details, no copy-draft
+                    // message — the image model designs the complete flier (typography
+                    // included) in one pass, at A6 print or 1080x1080 square size only.
+                    const dims = pickFlyerDimensions(input);
+                    showTyping('Designing your ' + dims.label + ' flier…');
+                    const flyerPrompt = capImagePrompt(applyFlyerStyleGuide(input, dims));
+                    const img = await generateImageSmart(flyerPrompt, { width: dims.width, height: dims.height, routeOn: input, model: 'openai/gpt-image-2' });
                     if (stoppedByUser) return;
-                    showTyping('Building art direction and rendering premium A4 flier…');
-                    const flyerPrompt = buildFlyerArtPrompt(input);
-                    const img = await generateImageSmart(flyerPrompt, { width: 1024, height: 1536, routeOn: input, model: 'openai/gpt-image-2' });
-                    addMessage('', false, { img: { t: 'img', title: 'Professional A4 Flier' + (img.name ? ' · ' + img.name : '') + ' — text overlay ready', url: img.url, prompt: input, spec: flyerPrompt, model: img.model, ext: img.ext } });
+                    addMessage('', false, { img: { t: 'img', title: (dims.id === 'a6' ? 'A6 Print Flier' : '1080×1080 Social Flier') + (img.name ? ' · ' + img.name : ''), url: img.url, prompt: input, spec: flyerPrompt, model: img.model, ext: img.ext } });
                 } else if (intent === 'picture') {
                     let imgPrompt = input;
                     if (isVagueImagePrompt(input)) {
@@ -5234,9 +6224,18 @@
             };
             document.getElementById('desktopWelcomePromptSend')?.addEventListener('click', () => submitWelcomePrompt(false));
             welcomePrompt?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitWelcomePrompt(false); } });
-            document.querySelectorAll('.desktop-starter[data-welcome-prompt]').forEach(btn => btn.addEventListener('click', () => {
-                if (welcomePrompt) welcomePrompt.value = btn.dataset.welcomePrompt || '';
-                submitWelcomePrompt(true);
+            document.querySelectorAll('.desktop-starter[data-starter-mode]').forEach(btn => btn.addEventListener('click', () => {
+                const m = btn.dataset.starterMode || 'chat';
+                chatContainer.classList.remove('hide-sidebar'); enterChat(false);
+                if (m && modeLabels[m]) { applyMode(m); try { localStorage.setItem('BlubrandsAi_mode', m); } catch (e) {} }
+                const askMap = {
+                    flier: 'Sure — I can design a flier for you. What is it for? Share the event or business name, key details (date, location, offer), preferred size (e.g. 1080×1080 or A6), and colors/style before I generate anything.',
+                    website: 'Sure — I can build a website for you. What is the business or project name, who is it for, what pages or sections do you need, and what visual style/colors do you prefer?',
+                    picture: 'Sure — I can generate artwork for you. What would you like in the image, what mood/lighting, and what colors or style should I use?',
+                    chat: 'Sure — what would you like to build or automate? Tell me the language or stack and what the code should do.'
+                };
+                addMessage(askMap[m] || 'What would you like to create today?', false);
+                chatInput?.focus();
             }));
             welcome?.classList.add('show');
         }
@@ -5267,11 +6266,13 @@
             if (el.id === 'popLightbox') { const im = popEl('lbImg'); if (im) im.removeAttribute('src'); }
         }
         function popOnce(id, key) {
+            if (document.body.classList.contains('desktop-app')) return false; // desktop: never auto-pop
             try { if (sessionStorage.getItem('pop_' + key) === '1') return false; sessionStorage.setItem('pop_' + key, '1'); } catch (e) {}
             return openPop(id);
         }
         function autoPop(id, delay, key, guard) {
             const fire = () => {
+                if (document.body.classList.contains('desktop-app')) return; // desktop: never auto-pop
                 if (guard && !guard()) return;
                 try { if (sessionStorage.getItem('pop_' + key) === '1') return; } catch (e) {}
                 if (anyPopOpen()) { setTimeout(fire, 7000); return; }   // never stack — wait for a free slot
@@ -5305,58 +6306,19 @@
             if (e.key === '?' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); openPop('popShortcuts'); }
         }, true);
 
-        /* --- automatic triggers (each fires once, never stacked) ---
-           The desktop IDE opens on its own welcome screen — site popups stay on the website. */
+        /* --- automatic triggers — calm policy ---
+           Desktop app: NO automatic popups at all (its welcome screen is the entry).
+           Website: only the one-time privacy consent (remembered in localStorage).
+           Everything else opens only when the user clicks it. */
         const isDesktopApp = () => document.body.classList.contains('desktop-app');
-        autoPop('popWelcome', 1200, 'welcome', () => !isDesktopApp());
-        autoPop('popConsent', 3400, 'consent', () => { try { return !localStorage.getItem('bb_consent'); } catch (e) { return true; } });
-        autoPop('popWhatsNew', 9500, 'whatsnew', () => !isDesktopApp());
-        autoPop('popTip', 45000, 'tip', () => !isDesktopApp());
-        autoPop('popNewsletter', 75000, 'newsletter');
+        autoPop('popConsent', 3400, 'consent', () => { if (isDesktopApp()) return false; try { return !localStorage.getItem('bb_consent'); } catch (e) { return true; } });
 
-        // Exit intent (desktop only)
-        document.addEventListener('mouseout', e => {
-            if (!matchMedia('(pointer: fine)').matches || e.clientY > 6 || e.relatedTarget || anyPopOpen()) return;
-            popOnce('popExit', 'exit');
-        });
+        // Exit-intent popup removed (calm policy — no auto-pops).
 
-        // Scroll depth: promo at ~42%, contact at ~93%
-        let offerFired = false, contactFired = false;
-        window.addEventListener('scroll', () => {
-            const max = document.documentElement.scrollHeight - window.innerHeight;
-            if (max <= 0) return;
-            const p = window.scrollY / max;
-            if (!offerFired && p > 0.42) { offerFired = true; popOnce('popOffer', 'offer'); }
-            if (!contactFired && p > 0.93) { contactFired = true; popOnce('popContact', 'contact'); }
-        }, { passive: true });
+        // Scroll-depth promo/contact and pricing-view plan pops removed (calm policy).
 
-        // Pricing section in view → package details
-        const planSec = document.getElementById('packages');
-        if (planSec && 'IntersectionObserver' in window) {
-            new IntersectionObserver((ents, obs) => {
-                ents.forEach(en => { if (en.isIntersecting) { obs.disconnect(); popOnce('popPlan', 'plan'); } });
-            }, { threshold: .3 }).observe(planSec);
-        }
-
-        /* --- interaction triggers --- */
-        // 3rd message sent → feedback sheet; App mode → desktop popup; other mode → poll
-        let popSendCount = 0;
-        const _origSend = window.sendMessage;
-        if (typeof _origSend === 'function') {
-            window.sendMessage = function () {
-                try { popSendCount++; if (popSendCount === 3) popOnce('popFeedback', 'feedback'); } catch (err) {}
-                return _origSend.apply(this, arguments);
-            };
-        }
-        document.querySelectorAll('#modePills .mode-pill').forEach(pill => pill.addEventListener('click', () => {
-            if (pill.dataset.mode === 'app') popOnce('popDesktop', 'desktop');
-            else popOnce('popSurvey', 'survey');
-        }));
-        // First copied reply → share popup (capture: message buttons stop propagation)
-        document.addEventListener('click', e => {
-            const b = e.target.closest && e.target.closest('.msg-btn, .code-copy');
-            if (b && /copy/i.test(b.textContent || '')) popOnce('popShare', 'share');
-        }, true);
+        /* --- interaction triggers removed (calm policy) ---
+           No feedback/survey/share popups interrupting sending, mode switching or copying. */
         // Click any generated image → lightbox viewer
         document.addEventListener('click', e => {
             const img = e.target.closest && e.target.closest('#chatMessages .message-ai img');
@@ -5368,11 +6330,272 @@
             popEl('lbCap').textContent = (meta ? meta.textContent + ' · ' : '') + 'Generated in Blubrands Ai — click Download to save';
             openPop('popLightbox');
         });
-        // Second "New chat" click → upgrade prompt
-        let newChatCount = 0;
-        ['newChatBtn', 'newChatBtn2'].forEach(id => popEl(id)?.addEventListener('click', () => {
-            newChatCount++; if (newChatCount === 2) popOnce('popUpgrade', 'upgrade');
-        }));
+        // Second "New chat" upgrade prompt removed (calm policy).
+
+        /* ============ LIX side panel — Library + Business tools (ported from SixMinds) ============ */
+        const BIZ_PROMPTS = {
+            brand: [
+                { label: 'Help me set up my brand styles', prompt: 'Help me set up my brand styles including colors, tone of voice, and visual direction for my business.' },
+                { label: 'Create professional photos of what I sell', prompt: 'Create a high-resolution studio product photo of what I sell. Ask me what product I want to photograph and the mood first.' },
+                { label: 'Help me design a new logo', prompt: 'Help me design a clean, memorable logo PNG for my business. Ask me for my business name, industry, and preferred colors.' }
+            ],
+            finances: [
+                { label: 'Break down my monthly cash flow', prompt: 'Help me break down my monthly business revenue, expenses, and cash flow into clear action items.' },
+                { label: 'Check if my pricing is profitable', prompt: 'Help me review my product or service pricing, calculate margins, and suggest better pricing tiers.' },
+                { label: 'Build a simple 90-day budget plan', prompt: 'Build a practical 90-day budget and savings plan for my small business.' }
+            ],
+            market: [
+                { label: 'Analyze my local competitors', prompt: 'Help me map out my main competitors, what they charge, and how my business can stand out.' },
+                { label: 'Identify my ideal customer profile', prompt: 'Help me define my ideal customer persona, their biggest pain points, and where to reach them.' },
+                { label: 'Spot new growth opportunities', prompt: 'Suggest 5 realistic growth and revenue opportunities for my business over the next 3 months.' }
+            ]
+        };
+        let libDocsOpen = false;
+        function collectLibrary() {
+            const media = [], docIds = new Set();
+            for (const s of sessions) {
+                for (const m of (s.msgs || [])) {
+                    if (m.t === 'img' && m.url) media.push({ url: m.url, title: m.title || 'Generated image', ts: m.ts || s.updated || 0, sessionId: s.id });
+                    if (m.t === 'site' || m.t === 'video' || (m.t === 'text' && /```/.test(String(m.text || '')))) docIds.add(s.id);
+                }
+            }
+            media.sort((a, b) => b.ts - a.ts);
+            const docs = sessions.filter(s => docIds.has(s.id)).slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))
+                .map(s => ({ id: s.id, title: s.title || 'Untitled document', ts: s.updated || 0 }));
+            return { media, docs };
+        }
+        function fmtLibDate(ts) {
+            if (!ts) return 'Recent';
+            try { return new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short' }); } catch (e) { return 'Recent'; }
+        }
+        function openStudioLightbox(urlValue, title) {
+            const lb = popEl('lbImg'); if (lb) lb.src = urlValue;
+            const cap = popEl('lbCap'); if (cap) cap.textContent = title || 'Generated image';
+            const op = popEl('lbOpen'); if (op) op.href = urlValue;
+            const dl = popEl('lbDl'); if (dl) dl.href = urlValue;
+            openPop('popLightbox');
+        }
+        function showStudioPanel(name) {
+            const lib = popEl('libraryPanel'), biz = popEl('businessPanel');
+            if (lib) lib.hidden = name !== 'library';
+            if (biz) biz.hidden = name !== 'business';
+            document.querySelectorAll('.sb-nav-row').forEach(r => r.classList.toggle('on',
+                (name === 'library' && r.id === 'sbLibraryBtn') || (name === 'business' && r.id === 'sbBusinessBtn')));
+            if (name === 'library') { renderLibrary(); if (lib) lib.scrollTop = 0; }
+            if (name === 'business' && biz) biz.scrollTop = 0;
+        }
+        function fillStudioPrompt(text, mode) {
+            showStudioPanel(null);
+            if (mode && typeof applyMode === 'function') applyMode(mode);
+            const inp = document.getElementById('chatInput');
+            if (inp) { inp.value = text || ''; if (typeof autoResizeInput === 'function') autoResizeInput(); inp.focus(); }
+        }
+        function renderSbLibraryStrip() {
+            const strip = popEl('sbLibraryStrip'); if (!strip) return;
+            const media = collectLibrary().media;
+            const cnt = popEl('sbLibraryCount'); if (cnt) cnt.textContent = media.length;
+            strip.innerHTML = '';
+            const top = media.slice(0, 6);
+            if (!top.length) { strip.innerHTML = '<span class="sb-lib-empty">No media yet — generated images appear here</span>'; return; }
+            top.forEach(m => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'sb-lib-thumb'; b.title = m.title || 'Generated image';
+                const im = new Image(); im.src = m.url; im.alt = ''; im.loading = 'lazy';
+                im.onerror = () => b.remove();
+                b.appendChild(im);
+                b.onclick = () => openStudioLightbox(m.url, m.title);
+                strip.appendChild(b);
+            });
+        }
+        function renderLibrary() {
+            const wrap = popEl('libDocs'); if (!wrap) return;
+            const data = collectLibrary();
+            const headCount = popEl('libMediaCount'); if (headCount) headCount.textContent = data.media.length ? (data.media.length + ' items') : '';
+            const secCount = popEl('libMediaCount2'); if (secCount) secCount.textContent = data.media.length ? (data.media.length + ' items') : '';
+            const tog = popEl('libDocsToggle');
+            if (tog) tog.innerHTML = '<i class="bi ' + (libDocsOpen ? 'bi-chevron-down' : 'bi-chevron-right') + '"></i>';
+            wrap.innerHTML = '';
+            const mkCard = (label, sub) => {
+                const c = document.createElement('div'); c.className = 'lib-doc-card';
+                c.innerHTML = '<i class="bi bi-code-slash"></i><span class="lib-doc-txt"><span class="lib-doc-title"></span><span class="lib-doc-date"></span></span>';
+                c.querySelector('.lib-doc-title').textContent = label;
+                c.querySelector('.lib-doc-date').textContent = sub;
+                return c;
+            };
+            if (!libDocsOpen) {
+                const card = mkCard('Your generated code & docs', data.docs.length ? (data.docs.length + ' saved — tap to view') : 'No documents yet — code & docs from your chats will appear here');
+                if (data.docs.length) card.onclick = () => { libDocsOpen = true; renderLibrary(); };
+                card.style.cursor = data.docs.length ? 'pointer' : 'default';
+                wrap.appendChild(card);
+            } else if (!data.docs.length) {
+                wrap.appendChild(mkCard('Your generated code & docs', 'No documents yet — code & docs from your chats will appear here'));
+            } else {
+                data.docs.forEach(d => {
+                    const card = mkCard(d.title, fmtLibDate(d.ts));
+                    card.onclick = () => {
+                        activeSessionId = d.id;
+                        try { localStorage.setItem(ACTIVE_KEY, d.id); } catch (e) {}
+                        showStudioPanel(null);
+                        if (typeof renderSession === 'function') renderSession();
+                        renderHistory();
+                    };
+                    wrap.appendChild(card);
+                });
+            }
+            const mediaWrap = popEl('libMedia'); if (!mediaWrap) return;
+            mediaWrap.innerHTML = '';
+            if (!data.media.length) {
+                const empty = mkCard('No media yet', 'Generated and attached images appear here');
+                empty.style.cursor = 'pointer';
+                empty.onclick = () => fillStudioPrompt('', 'picture');
+                mediaWrap.appendChild(empty);
+                return;
+            }
+            const grid = document.createElement('div'); grid.className = 'lib-grid';
+            data.media.forEach(m => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'lib-thumb'; b.title = m.title || 'Generated image';
+                const im = new Image(); im.src = m.url; im.alt = ''; im.loading = 'lazy';
+                im.onerror = () => b.remove();
+                b.appendChild(im);
+                b.onclick = () => openStudioLightbox(m.url, m.title);
+                grid.appendChild(b);
+            });
+            mediaWrap.appendChild(grid);
+        }
+        function renderBizPrompts(chip) {
+            const list = popEl('bizPromptList'); if (!list) return;
+            list.innerHTML = '';
+            (BIZ_PROMPTS[chip] || BIZ_PROMPTS.brand).forEach(p => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'biz-prompt-row';
+                const sp = document.createElement('span'); sp.textContent = p.label;
+                b.appendChild(sp);
+                b.innerHTML += '<i class="bi bi-arrow-up-right"></i>';
+                b.onclick = () => fillStudioPrompt(p.prompt, 'chat');
+                list.appendChild(b);
+            });
+            document.querySelectorAll('.biz-chip').forEach(c => c.classList.toggle('on', c.dataset.chip === chip));
+        }
+        // Wire the panel (all guards: elements exist in the studio markup).
+        const cxSelectedRows = new Set();
+        let cxActiveKbTab = 'content';
+        function cxSetKbTab(tab) {
+            cxActiveKbTab = tab === 'feeds' ? 'feeds' : 'content';
+            const cBtn = popEl('cxTabContent'), fBtn = popEl('cxTabFeeds');
+            const cPane = popEl('cxPaneContent'), fPane = popEl('cxPaneFeeds');
+            if (cBtn) { cBtn.classList.toggle('on', cxActiveKbTab === 'content'); cBtn.setAttribute('aria-selected', cxActiveKbTab === 'content'); }
+            if (fBtn) { fBtn.classList.toggle('on', cxActiveKbTab === 'feeds'); fBtn.setAttribute('aria-selected', cxActiveKbTab === 'feeds'); }
+            if (cPane) cPane.hidden = cxActiveKbTab !== 'content';
+            if (fPane) fPane.hidden = cxActiveKbTab !== 'feeds';
+        }
+        function cxFileBadge(name, kind) {
+            if (kind === 'folder') return { cls: 'folder', html: '<i class="bi bi-folder-fill"></i>' };
+            const lower = String(name || '').toLowerCase();
+            if (lower.endsWith('.pdf')) return { cls: 'pdf', html: 'PDF' };
+            if (lower.endsWith('.doc') || lower.endsWith('.docx')) return { cls: 'doc', html: 'DOC' };
+            if (lower.endsWith('.txt') || lower.endsWith('.md')) return { cls: 'txt', html: 'TXT' };
+            if (kind === 'media' || /\.(mp4|mov|webm|mp3|wav|png|jpg|jpeg|webp)$/i.test(lower)) return { cls: 'media', html: '<i class="bi bi-soundwave"></i>' };
+            return { cls: 'txt', html: 'DOC' };
+        }
+        function renderCxKbTable(data) {
+            const table = popEl('cxKbTable'); if (!table) return;
+            const rows = [];
+            (data.docs || []).forEach(d => rows.push({ id: 'doc:' + d.id, name: d.title, kind: 'doc', meta: fmtLibDate(d.ts), action: () => {
+                activeSessionId = d.id;
+                try { localStorage.setItem(ACTIVE_KEY, d.id); } catch (e) {}
+                showStudioPanel(null);
+                if (typeof renderSession === 'function') renderSession();
+                renderHistory();
+            }}));
+            (data.media || []).forEach((m, idx) => rows.push({ id: 'media:' + idx, name: m.title || 'Generated visual', kind: 'media', meta: fmtLibDate(m.ts), action: () => openStudioLightbox(m.url, m.title) }));
+            if (!rows.length) {
+                table.innerHTML = '<div class="cx-kb-thead"><span></span><span>Name</span><span></span></div>' +
+                    '<div class="cx-kb-row" style="cursor:pointer" id="cxKbEmptyRow">' +
+                    '<span style="color:#71717a;font-size:14px"><i class="bi bi-folder-plus"></i></span>' +
+                    '<div class="cx-kb-name"><span style="color:#a1a1aa">No items yet — click to open a folder or generate docs in chat</span></div>' +
+                    '<div class="cx-kb-meta"></div></div>';
+                table.querySelector('#cxKbEmptyRow')?.addEventListener('click', () => popEl('desktopOpenFolder')?.click());
+                return;
+            }
+            const allChecked = rows.length > 0 && rows.every(r => cxSelectedRows.has(r.id));
+            table.innerHTML = '';
+            const thead = document.createElement('div');
+            thead.className = 'cx-kb-thead';
+            thead.innerHTML = '<button type="button" class="cx-chk' + (allChecked ? ' checked' : '') + '" id="cxChkAll" aria-label="Select all"><i class="bi bi-check"></i></button><span>Name</span><span style="text-align:right"></span>';
+            table.appendChild(thead);
+            thead.querySelector('#cxChkAll').onclick = () => {
+                if (allChecked) rows.forEach(r => cxSelectedRows.delete(r.id));
+                else rows.forEach(r => cxSelectedRows.add(r.id));
+                renderCxKbTable(data);
+            };
+            rows.forEach(r => {
+                const isSel = cxSelectedRows.has(r.id);
+                const badge = cxFileBadge(r.name, r.kind);
+                const row = document.createElement('div');
+                row.className = 'cx-kb-row' + (isSel ? ' selected' : '');
+                row.innerHTML =
+                    '<button type="button" class="cx-chk' + (isSel ? ' checked' : '') + '" aria-label="Select item"><i class="bi bi-check"></i></button>' +
+                    '<div class="cx-kb-name"><span class="cx-ficon ' + badge.cls + '">' + badge.html + '</span><span class="cx-kb-label"></span></div>' +
+                    '<div class="cx-kb-meta"></div>';
+                row.querySelector('.cx-kb-label').textContent = r.name;
+                row.querySelector('.cx-kb-meta').textContent = r.meta || '';
+                const chk = row.querySelector('.cx-chk');
+                chk.onclick = (e) => {
+                    e.stopPropagation();
+                    if (cxSelectedRows.has(r.id)) cxSelectedRows.delete(r.id);
+                    else cxSelectedRows.add(r.id);
+                    renderCxKbTable(data);
+                };
+                row.onclick = () => { if (r.action) r.action(); };
+                table.appendChild(row);
+            });
+        }
+        const _origRenderLibrary = renderLibrary;
+        renderLibrary = function () { _origRenderLibrary(); renderCxKbTable(collectLibrary()); };
+        popEl('cxTabContent')?.addEventListener('click', () => cxSetKbTab('content'));
+        popEl('cxTabFeeds')?.addEventListener('click', () => cxSetKbTab('feeds'));
+        popEl('cxKbForward')?.addEventListener('click', () => cxSetKbTab(cxActiveKbTab === 'content' ? 'feeds' : 'content'));
+        popEl('cxKbAddBtn')?.addEventListener('click', () => {
+            if (window.codexisDesktop?.openFiles) popEl('desktopOpenFiles')?.click();
+            else { showStudioPanel(null); popEl('newChatBtn')?.click(); }
+        });
+        popEl('cxSidebarCollapse')?.addEventListener('click', () => popEl('historyToggle')?.click());
+        popEl('cxFoldersToggle')?.addEventListener('click', () => {
+            const btn = popEl('cxFoldersToggle'), list = popEl('cxFoldersList');
+            const open = btn?.classList.toggle('open');
+            if (list) list.classList.toggle('collapsed', !open);
+        });
+        popEl('cxFoldersAdd')?.addEventListener('click', () => popEl('desktopOpenFolder')?.click());
+        document.querySelectorAll('.cx-folder-row[data-cx-folder]').forEach(btn => {
+            btn.addEventListener('click', () => showStudioPanel('library'));
+        });
+        cxSetKbTab('content');
+
+        popEl('sbLibraryBtn')?.addEventListener('click', () => showStudioPanel('library'));
+        popEl('sbBusinessBtn')?.addEventListener('click', () => showStudioPanel('business'));
+        popEl('sbLibraryViewAll')?.addEventListener('click', () => showStudioPanel('library'));
+        document.querySelectorAll('[data-close-panel]').forEach(b => b.addEventListener('click', () => showStudioPanel(null)));
+        popEl('libDocsToggle')?.addEventListener('click', () => { libDocsOpen = !libDocsOpen; renderLibrary(); });
+        popEl('libStyleCard')?.addEventListener('click', () => fillStudioPrompt('Help me create a reusable visual style guide and brand palette for my next project.', 'chat'));
+        const backToChat = () => { showStudioPanel(null); popEl('newChatBtn')?.click(); };
+        popEl('libNewChatTop')?.addEventListener('click', backToChat);
+        popEl('bizNewChatTop')?.addEventListener('click', backToChat);
+        document.querySelectorAll('.biz-card[data-prompt]').forEach(c => c.addEventListener('click', () => fillStudioPrompt(c.dataset.prompt, 'chat')));
+        document.querySelectorAll('.biz-chip[data-chip]').forEach(c => c.addEventListener('click', () => renderBizPrompts(c.dataset.chip)));
+        document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => fillStudioPrompt(b.dataset.fill || '', b.dataset.mode || 'chat')));
+        [['desktopWelcomeLibrary', 'library'], ['desktopWelcomeBusiness', 'business']].forEach(pair => {
+            popEl(pair[0])?.addEventListener('click', () => {
+                if (window.CODEXISOpenStudio) window.CODEXISOpenStudio(false);
+                setTimeout(() => showStudioPanel(pair[1]), 80);
+            });
+        });
+        if (typeof renderHistory === 'function') {
+            const _renderHistoryBase = renderHistory;
+            renderHistory = function () { _renderHistoryBase(); renderSbLibraryStrip(); };
+        }
+        renderBizPrompts('brand');
+        renderSbLibraryStrip();
 
         /* ============ PAYNOW CHECKOUT — server signs and verifies payments ============ */
         const PLANS = {

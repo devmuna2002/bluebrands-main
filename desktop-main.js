@@ -94,11 +94,11 @@ function startBackend() {
     catch (e) { console.error('[backend] cannot start:', e && e.stack || e); }
 }
 
-function waitForServer(url, attempts = 40) {
+function waitForServer(url, attempts = 60) {
     return new Promise((resolve, reject) => {
         const check = () => {
-            fetch(url).then(r => r.ok ? resolve() : (attempts-- > 0 ? setTimeout(check, 150) : reject(new Error('Server unavailable'))))
-                .catch(() => attempts-- > 0 ? setTimeout(check, 150) : reject(new Error('Server unavailable')));
+            fetch(url).then(r => r.ok ? resolve() : (attempts-- > 0 ? setTimeout(check, 200) : reject(new Error('Server unavailable'))))
+                .catch(() => attempts-- > 0 ? setTimeout(check, 200) : reject(new Error('Server unavailable')));
         };
         check();
     });
@@ -131,6 +131,21 @@ async function createWindow() {
     console.log('[app] window created', new Date().toISOString());
     mainWindow.loadURL(DESKTOP_PAGE);
     mainWindow.webContents.on('did-finish-load', () => console.log('[app] page loaded', new Date().toISOString()));
+
+    // Never leave a blank window: if the page itself fails to load (local
+    // backend down), show a readable error page instead of a black screen.
+    let showedErrorPage = false;
+    mainWindow.webContents.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame) => {
+        if (!isMainFrame || showedErrorPage) return;
+        showedErrorPage = true;
+        console.error('[app] page failed to load:', code, desc, failedUrl);
+        const html = '<!doctype html><meta charset="utf-8"><title>CODEXIS — starting problem</title>' +
+            '<body style="margin:0;font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif;background:#08080b;color:#f5f5f7;display:grid;place-items:center;min-height:100vh">' +
+            '<div style="max-width:520px;padding:32px;text-align:center"><h1 style="font-size:24px;margin:0 0 12px">CODEXIS could not start its local server</h1>' +
+            '<p style="color:#a1a1aa">The built-in Blubrands backend did not answer on port ' + DESKTOP_PORT + '.<br>Please close CODEXIS, make sure no other copy is running, then open it again. If it keeps happening, reinstall CODEXIS.</p>' +
+            '<p style="color:#71717a;font-size:13px">Error ' + code + ': ' + desc + '</p></div></body>';
+        mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(() => {});
+    });
 
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
         if (/^https?:\/\//i.test(url)) shell.openExternal(url);
