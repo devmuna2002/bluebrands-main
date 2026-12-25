@@ -9,8 +9,9 @@
     { "source": "/api/:path*", "destination": "/api/__fn?p=:path*" }
   ],
   "functions": {
-    "api/*.js": {
-      "maxDuration": 60
+    "api/[...path].js": {
+      "maxDuration": 60,
+      "regions": ["fra1"]
     }
   }
 }

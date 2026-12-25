@@ -15,7 +15,17 @@
    server.js routing sees exactly the path it would locally. */
 if (!process.env.BLUBRANDS_DATA_DIR) process.env.BLUBRANDS_DATA_DIR = '/tmp/blubrands-data';
 const handler = require('../server.js');
+let vercelWaitUntil = null;
+try { vercelWaitUntil = require('@vercel/functions').waitUntil; } catch (e) { vercelWaitUntil = null; }
 module.exports = async (req, res) => {
+    // Register the post-response Supabase flush with waitUntil FIRST,
+    // while the request context is definitely alive — registering after
+    // res.end() is too late on this runtime. The deferred promise settles
+    // once flushSupabasePush() below completes, keeping the invocation
+    // alive until the store is saved.
+    let settleFlush = () => {};
+    const flushPromise = new Promise(r => { settleFlush = r; });
+    if (vercelWaitUntil) { try { vercelWaitUntil(flushPromise); } catch (e) {} }
     try {
         const u = new URL(req.url, 'http://localhost');
         let p = u.searchParams.get('p') || '';
@@ -36,5 +46,6 @@ module.exports = async (req, res) => {
         // Keep this invocation alive until any queued Supabase save lands —
         // a frozen-after-response instance would otherwise strand it.
         try { if (handler.flushSupabasePush) await handler.flushSupabasePush(); } catch (e) { /* already logged in server.js */ }
+        settleFlush();
     }
 };
