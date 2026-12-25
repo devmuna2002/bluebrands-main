@@ -15,7 +15,7 @@
    server.js routing sees exactly the path it would locally. */
 if (!process.env.BLUBRANDS_DATA_DIR) process.env.BLUBRANDS_DATA_DIR = '/tmp/blubrands-data';
 const handler = require('../server.js');
-module.exports = (req, res) => {
+module.exports = async (req, res) => {
     try {
         const u = new URL(req.url, 'http://localhost');
         let p = u.searchParams.get('p') || '';
@@ -30,5 +30,11 @@ module.exports = (req, res) => {
             req.url = '/api/' + String(p).replace(/^\/+/, '') + (qs ? '?' + qs : '');
         }
     } catch (e) { /* keep original URL */ }
-    return handler(req, res);
+    try {
+        await handler(req, res);
+    } finally {
+        // Keep this invocation alive until any queued Supabase save lands —
+        // a frozen-after-response instance would otherwise strand it.
+        try { if (handler.flushSupabasePush) await handler.flushSupabasePush(); } catch (e) { /* already logged in server.js */ }
+    }
 };

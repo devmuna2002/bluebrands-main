@@ -172,6 +172,7 @@ setTimeout(() => { try { saveDb(); } catch (e) {} }, 0); // persist heal on next
 
 let saveTimer = null;
 function saveDb() {
+    sbDirty = true; // mark synchronously: a serverless freeze must not strand the flag (flushSupabasePush checks it)
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
         try {
@@ -227,6 +228,23 @@ function queueSupabasePush() {
     sbDirty = true;
     clearTimeout(sbTimer);
     sbTimer = setTimeout(() => { pushStoreToSupabase(false).catch(() => {}); }, 1200);
+}
+/* Serverless (Vercel) instances freeze once the response is sent, which
+   would strand the debounced push above. The api/[...path].js wrapper
+   awaits this before returning, keeping the invocation alive until the
+   store is actually saved. No-op locally (process stays up anyway).
+   Safe to call on every request: exits immediately when nothing changed. */
+async function flushSupabasePush() {
+    if (!SUPABASE_ON || !supabaseState.ready) return false;
+    clearTimeout(sbTimer);
+    for (let i = 0; i < 10; i++) {
+        if (sbInFlight) { await new Promise(r => setTimeout(r, 50)); continue; }
+        if (!sbDirty) return true; // nothing changed since last push (payload compare inside is the second guard)
+        sbDirty = false;
+        const ok = await pushStoreToSupabase(false);
+        if (!sbDirty) return ok;
+    }
+    return !sbDirty;
 }
 let supabaseReadyPromise = null;
 function ensureSupabaseReady() {
@@ -2545,7 +2563,7 @@ const handler = async (req, res) => {
         if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
         await ensureSupabaseReady(); // one-time Supabase load/migrate before serving (no-op when unconfigured)
         if ((url.pathname === '/health' || url.pathname === '/api/__health') && (req.method === 'GET' || req.method === 'HEAD')) {
-            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded', database: supabaseState.mode, supabase: { configured: SUPABASE_ON, ready: supabaseState.ready, projectRef: supabaseState.projectRef, keyKind: supabaseState.keyKind, table: supabase ? supabase.TABLE : null, lastSyncAt: supabaseState.lastSyncAt, lastError: supabaseState.lastError } });
+            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded', database: supabaseState.mode, supabase: { configured: SUPABASE_ON, ready: supabaseState.ready, projectRef: supabaseState.projectRef, keyKind: supabaseState.keyKind, transport: SUPABASE_ON && supabase ? supabase.transport() : null, table: supabase ? supabase.TABLE : null, lastSyncAt: supabaseState.lastSyncAt, lastError: supabaseState.lastError } });
         }
         if (url.pathname === '/website.zip' && (req.method === 'GET' || req.method === 'HEAD')) {
             return serveWebsiteZip(req, res);
@@ -2578,4 +2596,5 @@ if (!process.env.VERCEL) {
             PLAN_LIMITS.premium.chat + ' msgs / ' + PLAN_LIMITS.premium.image + ' images per day · one database for website + desktop + mobile');
     });
 }
+handler.flushSupabasePush = flushSupabasePush;
 module.exports = handler;
