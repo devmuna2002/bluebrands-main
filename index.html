@@ -244,6 +244,19 @@
         body.desktop-app .cx-traffic .cx-dot-r { background: #ff5f57; }
         body.desktop-app .cx-traffic .cx-dot-y { background: #febc2e; }
         body.desktop-app .cx-traffic .cx-dot-g { background: #28c840; }
+        /* Top-of-IDE Upgrade button, right beside the traffic-light dots */
+        body.desktop-app .cx-top-left { display: flex; align-items: center; gap: 12px; }
+        body.desktop-app .cx-top-upgrade {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(167, 139, 250, .55);
+            background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 55%, #2a12cf 100%);
+            color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+            cursor: pointer; box-shadow: 0 2px 14px rgba(124, 58, 237, .45);
+            transition: transform .15s, box-shadow .15s, filter .15s;
+        }
+        body.desktop-app .cx-top-upgrade:hover { transform: translateY(-1px); filter: brightness(1.15); box-shadow: 0 4px 18px rgba(124, 58, 237, .6); }
+        body.desktop-app .cx-top-upgrade:active { transform: translateY(0); }
+        body.desktop-app .cx-top-upgrade i { font-size: 13px; }
         body.desktop-app .cx-sb-collapse {
             width: 28px; height: 28px; border-radius: 7px; border: 0;
             background: transparent; color: #71717a; display: grid; place-items: center;
@@ -3137,7 +3150,10 @@
                 <div class="chat-container rv" id="chatContainer">
                     <aside class="chat-sidebar" id="chatSidebar">
                         <div class="cx-only cx-sb-chrome">
-                            <div class="cx-traffic" aria-hidden="true"><span class="cx-dot-r"></span><span class="cx-dot-y"></span><span class="cx-dot-g"></span></div>
+                            <div class="cx-top-left">
+                                <div class="cx-traffic" aria-hidden="true"><span class="cx-dot-r"></span><span class="cx-dot-y"></span><span class="cx-dot-g"></span></div>
+                                <button class="cx-top-upgrade" id="cxTopUpgradeBtn" type="button" title="Upgrade your plan"><i class="bi bi-gem"></i> Upgrade</button>
+                            </div>
                             <button class="cx-sb-collapse" id="cxSidebarCollapse" type="button" title="Toggle sidebar"><i class="bi bi-layout-sidebar"></i></button>
                         </div>
                         <button class="cx-only cx-ws-btn" id="cxWorkspaceBtn" type="button" title="CODEXIS Workspace">
@@ -4231,6 +4247,8 @@
             if (sb) sb.textContent = (PLAN_LABELS_UI[planId] || planId) + ' · ' + usageState.chat + ' msgs · ' + usageState.image + ' imgs';
             const up = document.getElementById('sbUpgradeBtn');
             if (up) up.style.display = planId === 'premium' ? 'none' : '';
+            const topUp = document.getElementById('cxTopUpgradeBtn');
+            if (topUp) topUp.style.display = planId === 'premium' ? 'none' : '';
         }
         function clearSession() {
             authToken = null; currentUser = null; isAuthenticated = false;
@@ -4312,6 +4330,7 @@
             try { openPop('popPlan'); } catch (e) {}
         };
         document.getElementById('sbUpgradeBtn')?.addEventListener('click', openUpgrade);
+        document.getElementById('cxTopUpgradeBtn')?.addEventListener('click', openUpgrade);
         document.getElementById('sbPlanLine')?.addEventListener('click', openUpgrade);
         document.getElementById('acctUpgradeBtn')?.addEventListener('click', () => { showSettings(false); openUpgrade(); });
         document.getElementById('acctHistoryBtn')?.addEventListener('click', () => { showSettings(false); if (typeof renderBilling === 'function') renderBilling(); try { openPop('popBilling'); } catch (e) {} });

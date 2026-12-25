@@ -1,7 +1,7 @@
 {
   "name": "blubrands-ai",
   "version": "1.0.18",
-  "description": "Blubrands AI / BlueBrands Zimbabwe \u2014 website, AI studio backend and CODEXIS desktop app",
+  "description": "Blubrands AI / BlueBrands Zimbabwe — website, AI studio backend and CODEXIS desktop app",
   "main": "desktop-main.js",
   "private": true,
   "scripts": {
@@ -10,7 +10,8 @@
     "dist": "electron-builder --win nsis portable"
   },
   "dependencies": {
-    "dotenv": "^16.6.1"
+    "dotenv": "^16.6.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "electron": "39.8.10",

@@ -78,21 +78,27 @@ function installDesktopFileIPC() {
 }
 
 // ONE canonical backend (server.js) serves website + desktop + mobile
-// from ONE database. If that server is already running on this PC
-// (node server.js on port 3001), the desktop app uses it directly —
-// same accounts, plans, payments, synced chats — instead of starting
-// an embedded copy with a separate local database.
+// from ONE database (Supabase Postgres — see lib/supabase.js). Probe order:
+//   1. $CODEXIS_SERVER_URL (explicit override)
+//   2. http://127.0.0.1:3001 — `node server.js` running on this PC
+//   3. the hosted canonical server (Vercel) — same Supabase database, so a
+//      packaged CODEXIS install is on the same accounts/plans/chats as the
+//      website and mobile app with no local server at all.
+// Only when none of them answer does the embedded fallback (port 3010,
+// local file store) start, so the app still works fully offline.
+const CLOUD_SERVER_URL = 'https://bluebrands-vercel-fixed.vercel.app';
 async function probeSharedServer() {
     const candidates = [];
-    if (process.env.CODEXIS_SERVER_URL) candidates.push(String(process.env.CODEXIS_SERVER_URL).replace(/\/+$/, ''));
-    candidates.push('http://127.0.0.1:3001');
-    for (const base of candidates) {
+    if (process.env.CODEXIS_SERVER_URL) candidates.push({ base: String(process.env.CODEXIS_SERVER_URL).replace(/\/+$/, ''), timeout: 2500 });
+    candidates.push({ base: 'http://127.0.0.1:3001', timeout: 900 });
+    candidates.push({ base: CLOUD_SERVER_URL, timeout: 3000 });
+    for (const { base, timeout } of candidates) {
         try {
-            const r = await fetch(base + '/health', { signal: AbortSignal.timeout(900) });
+            const r = await fetch(base + '/health', { signal: AbortSignal.timeout(timeout) });
             if (!r.ok) continue;
             const d = await r.json().catch(() => null);
             if (d && d.ok && (d.service === 'blubrands' || d.service === '6minds-api')) return base;
-        } catch (e) { /* not running — fall through to embedded */ }
+        } catch (e) { /* not running / unreachable — try the next candidate */ }
     }
     return null;
 }

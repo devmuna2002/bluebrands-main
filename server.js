@@ -6,7 +6,10 @@
    • Accounts (register / login / logout) — X-Auth-Token sessions,
      scrypt passwords + bcrypt for accounts migrated from the old
      LIX SQLite database (see tools/migrate-lix-to-canonical.js)
-   • Single JSON database (data/db.json, or BLUBRANDS_DATA_DIR):
+   • Single database — Supabase Postgres (public.blubrands_store,
+     one JSONB row, via lib/supabase.js) when SUPABASE_URL + a key are
+     configured, with the JSON file (data/db.json, or
+     BLUBRANDS_DATA_DIR) kept as local cache/fallback:
      users, sessions, usage, payments (Paynow), conversations,
      notebooks, scheduled tasks, preferences, library, artifacts,
      knowledge/feedback, connectors, token spend. The desktop app
@@ -113,33 +116,58 @@ const MIME = {
     '.pdf': 'application/pdf', '.exe': 'application/x-msdos-program', '.zip': 'application/zip'
 };
 
-/* ================= tiny JSON store ================= */
+/* ================= tiny JSON store (local file cache + optional Supabase) =================
+   When SUPABASE_URL + a Supabase key are configured (see lib/supabase.js),
+   the same store document is loaded from / saved to Supabase Postgres
+   (public.blubrands_store, row id='main') — that is what makes accounts
+   survive redeploys on Vercel, where the local file lives in ephemeral
+   /tmp. The local JSON file is still written on every save as an offline
+   cache/fallback, and is the ONLY store when Supabase is not configured.
+   Awaited once via ensureSupabaseReady() (first request) before any API
+   route runs, so a cold start never serves stale file data over Supabase. */
+let supabase = null;
+try { supabase = require('./lib/supabase'); } catch (e) { supabase = null; }
+const SUPABASE_ON = !!(supabase && supabase.isConfigured());
+const supabaseState = {
+    mode: SUPABASE_ON ? 'supabase' : 'file',
+    ready: !SUPABASE_ON,
+    lastSyncAt: null,
+    lastError: null,
+    lastPayload: null,
+    projectRef: SUPABASE_ON ? (supabase.config().projectRef || null) : null,
+    keyKind: SUPABASE_ON ? (supabase.config().keyKind || null) : null
+};
 let db = { users: {}, sessions: {}, usage: {}, payments: [], meta: {}, conversations: {}, notebooks: {}, scheduled: {}, preferences: {}, library: {}, userTokens: {}, knowledge: [], feedback: [], connectors: {}, artifacts: {}, eduCountries: [], eduTopics: [], evalTasks: [] };
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) {}
-db.meta = db.meta || {};
-for (const k of ['conversations', 'notebooks', 'scheduled', 'preferences', 'library', 'userTokens', 'connectors', 'artifacts']) if (!db[k] || typeof db[k] !== 'object') db[k] = {};
-for (const k of ['knowledge', 'feedback', 'eduCountries', 'eduTopics', 'evalTasks']) if (!Array.isArray(db[k])) db[k] = [];
 const sha256hex = s => crypto.createHash('sha256').update(String(s)).digest('hex');
-/* One-time heal for databases written by the pre-unification server:
-   old root 'starter' meant FREE and 'paid' meant top tier; old session
-   tokens were stored raw. Canonical DBs (tools/migrate-lix-to-canonical.js)
-   already carry the flags and skip this. */
-if (!db.meta.canonicalPlansV1) {
-    for (const u of Object.values(db.users)) {
-        if (u.plan === 'starter') u.plan = 'free';
-        else if (u.plan === 'paid') u.plan = 'premium';
-        else if (u.plan === 'creator') u.plan = 'pro';
-        else if (u.plan === 'studio') u.plan = 'premium';
+/* Idempotent store heal/defaults — runs for the file store at boot and
+   again after a Supabase load replaces `db`. One-time heal for databases
+   written by the pre-unification server: old root 'starter' meant FREE
+   and 'paid' meant top tier; old session tokens were stored raw.
+   Canonical DBs (tools/migrate-lix-to-canonical.js) already carry the
+   flags and skip this. */
+function healDb() {
+    db.meta = db.meta || {};
+    for (const k of ['users', 'sessions', 'usage', 'conversations', 'notebooks', 'scheduled', 'preferences', 'library', 'userTokens', 'connectors', 'artifacts']) if (!db[k] || typeof db[k] !== 'object') db[k] = {};
+    for (const k of ['payments', 'knowledge', 'feedback', 'eduCountries', 'eduTopics', 'evalTasks']) if (!Array.isArray(db[k])) db[k] = [];
+    if (!db.meta.canonicalPlansV1) {
+        for (const u of Object.values(db.users)) {
+            if (u.plan === 'starter') u.plan = 'free';
+            else if (u.plan === 'paid') u.plan = 'premium';
+            else if (u.plan === 'creator') u.plan = 'pro';
+            else if (u.plan === 'studio') u.plan = 'premium';
+        }
+        db.meta.canonicalPlansV1 = Date.now();
     }
-    db.meta.canonicalPlansV1 = Date.now();
+    if (!db.meta.sessionsHashed) {
+        const hashed = {};
+        for (const [tok, s] of Object.entries(db.sessions)) hashed[/^[0-9a-f]{64}$/i.test(tok) ? tok : sha256hex(tok)] = s;
+        db.sessions = hashed;
+        db.meta.sessionsHashed = true;
+    }
+    db.meta.killSwitch = db.meta.killSwitch === true;
 }
-if (!db.meta.sessionsHashed) {
-    const hashed = {};
-    for (const [tok, s] of Object.entries(db.sessions)) hashed[/^[0-9a-f]{64}$/i.test(tok) ? tok : sha256hex(tok)] = s;
-    db.sessions = hashed;
-    db.meta.sessionsHashed = true;
-}
-db.meta.killSwitch = db.meta.killSwitch === true;
+healDb();
 setTimeout(() => { try { saveDb(); } catch (e) {} }, 0); // persist heal on next tick (saveTimer is live by then)
 
 let saveTimer = null;
@@ -151,7 +179,87 @@ function saveDb() {
             fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db, null, 1));
             fs.renameSync(DB_FILE + '.tmp', DB_FILE);
         } catch (e) { console.error('[db] save failed:', e.message); }
+        queueSupabasePush();
     }, 200);
+}
+
+/* ---------- Supabase sync (debounced, coalesced, fire-and-forget) ---------- */
+function localStoreHasData() {
+    return !!(Object.keys(db.users || {}).length || (db.payments || []).length
+        || Object.keys(db.conversations || {}).length || Object.keys(db.sessions || {}).length);
+}
+function remoteStoreHasData(data) {
+    return !!(data && (Object.keys(data.users || {}).length || (data.payments || []).length
+        || Object.keys(data.conversations || {}).length || Object.keys(data.sessions || {}).length));
+}
+function replaceDbWith(data) {
+    for (const k of Object.keys(db)) delete db[k];
+    Object.assign(db, data);
+    healDb();
+}
+async function pushStoreToSupabase(force) {
+    if (!SUPABASE_ON || sbInFlight) { if (sbInFlight) sbDirty = true; return false; }
+    let payload;
+    try { payload = JSON.stringify(db); } catch (e) { return false; }
+    if (!force && payload === supabaseState.lastPayload) { sbDirty = false; return true; }
+    sbInFlight = true;
+    try {
+        await supabase.saveStore(db);
+        supabaseState.lastPayload = payload;
+        supabaseState.lastSyncAt = new Date().toISOString();
+        supabaseState.lastError = null;
+        supabaseState.mode = 'supabase';
+        console.log('[supabase] store synced (' + payload.length + ' bytes)');
+        return true;
+    } catch (e) {
+        supabaseState.lastError = e.message;
+        supabaseState.mode = 'file-fallback';
+        console.error('[supabase] save failed (local file cache still updated):', e.message);
+        return false;
+    } finally {
+        sbInFlight = false;
+        if (sbDirty) { sbDirty = false; queueSupabasePush(); }
+    }
+}
+let sbTimer = null, sbInFlight = false, sbDirty = false;
+function queueSupabasePush() {
+    if (!SUPABASE_ON || !supabaseState.ready) return;
+    sbDirty = true;
+    clearTimeout(sbTimer);
+    sbTimer = setTimeout(() => { pushStoreToSupabase(false).catch(() => {}); }, 1200);
+}
+let supabaseReadyPromise = null;
+function ensureSupabaseReady() {
+    if (!SUPABASE_ON) return Promise.resolve(false);
+    if (!supabaseReadyPromise) {
+        supabaseReadyPromise = (async () => {
+            try {
+                const remote = await supabase.loadStore();
+                const remoteData = remote && remote.data && typeof remote.data === 'object' ? remote.data : null;
+                if (remoteStoreHasData(remoteData)) {
+                    replaceDbWith(remoteData);
+                    supabaseState.lastPayload = JSON.stringify(db);
+                    supabaseState.mode = 'supabase';
+                    console.log('[supabase] connected — loaded store from Supabase (project ' + supabaseState.projectRef + ')');
+                    saveDb(); // refresh the local file cache (re-upload skipped: payload unchanged)
+                } else if (localStoreHasData()) {
+                    console.log('[supabase] connected — migrating local store to Supabase');
+                    await pushStoreToSupabase(true);
+                } else {
+                    supabaseState.mode = 'supabase';
+                    console.log('[supabase] connected — empty store, starting fresh');
+                }
+            } catch (e) {
+                supabaseState.lastError = e.message;
+                supabaseState.mode = 'file-fallback';
+                console.error('[supabase] load failed — using local file store:', e.message);
+            } finally {
+                supabaseState.ready = true;
+            }
+            return supabaseState.ready;
+        })();
+    }
+    return supabaseReadyPromise;
 }
 
 // keep only the last 7 days of usage counters
@@ -2435,8 +2543,9 @@ const handler = async (req, res) => {
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
         res.setHeader('Access-Control-Expose-Headers', 'X-Usage-Limit, X-Auth-Required, X-Usage-Plan, X-Request-Id');
         if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+        await ensureSupabaseReady(); // one-time Supabase load/migrate before serving (no-op when unconfigured)
         if ((url.pathname === '/health' || url.pathname === '/api/__health') && (req.method === 'GET' || req.method === 'HEAD')) {
-            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded' });
+            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded', database: supabaseState.mode, supabase: { configured: SUPABASE_ON, ready: supabaseState.ready, projectRef: supabaseState.projectRef, keyKind: supabaseState.keyKind, table: supabase ? supabase.TABLE : null, lastSyncAt: supabaseState.lastSyncAt, lastError: supabaseState.lastError } });
         }
         if (url.pathname === '/website.zip' && (req.method === 'GET' || req.method === 'HEAD')) {
             return serveWebsiteZip(req, res);

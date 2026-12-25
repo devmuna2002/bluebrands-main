@@ -49,15 +49,16 @@ Health check: `GET /health` → `{"ok":true,...}`.
 
 ## Database
 
-Accounts, sessions, usage counters and payments live in **one JSON file**,
-`data/db.json`. The copy in this zip is a clean, empty, schema-valid database
-ready to deploy — the server creates/updates it automatically, so there is
-nothing to migrate. (Real user data from the development machine is never
-shipped in the zip.)
+Accounts, sessions, usage counters and payments live in **Supabase Postgres**
+(project `qdihnbshzxwsjaacjxbl`): the whole store is one JSONB row
+(`public.blubrands_store`, id `main`) — see `supabase/schema.sql` and
+`lib/supabase.js`. The local `data/db.json` file is kept as an offline
+cache/fallback and is used only when no Supabase env is configured.
+Migrate an existing file with `node tools/migrate-json-to-supabase.js`.
 
-> ⚠️ The JSON store is a file. On hosts with an ephemeral disk, set
-> `BLUBRANDS_DATA_DIR` to a persistent volume or back up `data/db.json`
-> regularly, otherwise accounts reset on redeploy.
+> ⚠️ Without Supabase env, the JSON store is a file. On hosts with an
+> ephemeral disk, set `BLUBRANDS_DATA_DIR` to a persistent volume or back up
+> `data/db.json` regularly, otherwise accounts reset on redeploy.
 
 The LIX backend (`lix-app/backend/`) uses its own SQLite database
 (`lix-app/backend/data/lix.sqlite`), also auto-created on first start.
@@ -96,7 +97,8 @@ the page cannot load, shows a readable error page instead of a blank window.
 
 `server.js` at the repo root is the single canonical backend for all
 three clients. It serves the website, the CODEXIS desktop app, and the
-LIX/SixMinds mobile app from one JSON database (`data/db.json`):
+LIX/SixMinds mobile app from one database (Supabase Postgres, with
+`data/db.json` as local cache/fallback):
 
 - **Same accounts/plans/payments everywhere.** One catalog
   (Free / Starter $4.99 / Pro $9.99 / Premium $19.99), one Paynow method
@@ -106,14 +108,18 @@ LIX/SixMinds mobile app from one JSON database (`data/db.json`):
   `/api/conversations` (desktop records are mirrored to the mobile
   message shape on push and translated back on pull), plus notebooks,
   scheduled tasks, preferences, storage and avatar.
-- **Desktop behaviour.** On launch CODEXIS probes `http://127.0.0.1:3001`
-  (or `$CODEXIS_SERVER_URL`). If the canonical server is running there
-  it uses it directly — the same database. Otherwise it starts the
-  embedded fallback on port 3010: unpackaged runs use the repo `data/`
-  folder (the same file), packaged installs use the OS user-data folder
-  seeded from `data/seed.json`.
+- **Desktop behaviour.** On launch CODEXIS probes, in order:
+  `$CODEXIS_SERVER_URL`, `http://127.0.0.1:3001` (a local `node server.js`),
+  then the hosted canonical server
+  (`https://bluebrands-vercel-fixed.vercel.app`). Any of them is the same
+  Supabase-backed database. Only if none answer does it start the embedded
+  fallback on port 3010 (local file store, works offline): unpackaged runs
+  use the repo `data/` folder, packaged installs use the OS user-data
+  folder seeded from `data/seed.json`.
 - **Mobile behaviour.** The app auto-discovers port 3001 on the Wi-Fi
-  (Expo dev host / subnet scan) and talks to the same server.
+  (Expo dev host / subnet scan); when no local server answers it falls back
+  to the hosted canonical server above — same database either way. Force
+  an address with `EXPO_PUBLIC_API_URL` (see `lix-app/.env.example`).
 - **Retired:** `lix-app/backend` (Express + SQLite) is deprecated — do
   not run it. Its accounts, conversations, artifacts and curricula were
   merged into `data/db.json` by `tools/migrate-lix-to-canonical.js`
