@@ -1,0 +1,4 @@
+dist
+lix-app/backend
+*.log
+data

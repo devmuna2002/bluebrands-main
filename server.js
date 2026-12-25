@@ -2430,7 +2430,7 @@ const handler = async (req, res) => {
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
         res.setHeader('Access-Control-Expose-Headers', 'X-Usage-Limit, X-Auth-Required, X-Usage-Plan, X-Request-Id');
         if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-        if (url.pathname === '/health' && (req.method === 'GET' || req.method === 'HEAD')) {
+        if ((url.pathname === '/health' || url.pathname === '/api/__health') && (req.method === 'GET' || req.method === 'HEAD')) {
             return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded' });
         }
         if (url.pathname === '/website.zip' && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -2446,16 +2446,22 @@ const handler = async (req, res) => {
 };
 const server = http.createServer(handler);
 
-/* legacy alias: old tabs on the live-server port (8080) hit the real backend too */
-const LEGACY_PORT = process.env.LEGACY_PORT === '0' ? 0 : (Number(process.env.LEGACY_PORT) || 8080);
-if (LEGACY_PORT && LEGACY_PORT !== PORT) {
-    const legacy = http.createServer(handler);
-    legacy.on('error', (e) => console.error('[legacy :' + LEGACY_PORT + '] not bound:', e.message));
-    legacy.listen(LEGACY_PORT, () => console.log('Legacy alias → http://localhost:' + LEGACY_PORT));
-}
+/* Listen only when run as a long-lived server (local / desktop embedded).
+   On Vercel (VERCEL=1) this module is imported as a serverless function
+   via api/[...path].js — exporting the handler is enough there. */
+if (!process.env.VERCEL) {
+    /* legacy alias: old tabs on the live-server port (8080) hit the real backend too */
+    const LEGACY_PORT = process.env.LEGACY_PORT === '0' ? 0 : (Number(process.env.LEGACY_PORT) || 8080);
+    if (LEGACY_PORT && LEGACY_PORT !== PORT) {
+        const legacy = http.createServer(handler);
+        legacy.on('error', (e) => console.error('[legacy :' + LEGACY_PORT + '] not bound:', e.message));
+        legacy.listen(LEGACY_PORT, () => console.log('Legacy alias → http://localhost:' + LEGACY_PORT));
+    }
 
-server.listen(PORT, '0.0.0.0', () => {
-    console.log('Blubrands Ai backend running → http://0.0.0.0:' + PORT);
-    console.log('Plans: free ' + PLAN_LIMITS.free.chat + ' msgs / ' + PLAN_LIMITS.free.image + ' images per day · premium ' +
-        PLAN_LIMITS.premium.chat + ' msgs / ' + PLAN_LIMITS.premium.image + ' images per day · one database for website + desktop + mobile');
-});
+    server.listen(PORT, '0.0.0.0', () => {
+        console.log('Blubrands Ai backend running → http://0.0.0.0:' + PORT);
+        console.log('Plans: free ' + PLAN_LIMITS.free.chat + ' msgs / ' + PLAN_LIMITS.free.image + ' images per day · premium ' +
+            PLAN_LIMITS.premium.chat + ' msgs / ' + PLAN_LIMITS.premium.image + ' images per day · one database for website + desktop + mobile');
+    });
+}
+module.exports = handler;
