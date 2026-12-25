@@ -1,6 +1,6 @@
 {
   "name": "blubrands-ai",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "description": "Blubrands AI / BlueBrands Zimbabwe \u2014 website, AI studio backend and CODEXIS desktop app",
   "main": "desktop-main.js",
   "private": true,

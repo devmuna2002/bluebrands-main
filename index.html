@@ -1777,6 +1777,10 @@
             font-size: 13.5px; color: var(--ink-2); transition: background .2s, color .2s, border-color .2s;
         }
         .sb-auth-btn:hover { background: rgba(255, 255, 255, 0.09); color: #fff; border-color: var(--line-2); }
+        .sb-plan { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 10px; }
+        .sb-plan span { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        .sb-upgrade { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(139, 123, 255, .4); background: rgba(42, 18, 207, .18); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .sb-upgrade:hover { background: rgba(42, 18, 207, .35); }
         .sb-auth-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
         .sb-auth-dot.on { background: var(--live); box-shadow: 0 0 8px rgba(74, 222, 128, 0.65); }
 
@@ -3069,7 +3073,7 @@
                 <div class="dw-label"><span>Recent chats</span><span id="desktopWelcomeHistoryCount">0</span></div>
                 <div class="dw-list" id="desktopWelcomeHistoryList"></div>
                 <div class="dw-foot">
-                                        <div class="dw-ver">CODEXIS v1.0.17</div>
+                                        <div class="dw-ver">CODEXIS v1.0.18</div>
                 </div>
             </aside>
             <div class="dw-main">
@@ -3172,6 +3176,10 @@
                                 <div class="sb-lib-strip" id="sbLibraryStrip"></div>
                             </div>
                             <div class="sidebar-foot">
+                            <div class="sb-plan" id="sbPlanBox">
+                                <span id="sbPlanLine">Free plan</span>
+                                <button class="sb-upgrade" id="sbUpgradeBtn" type="button"><i class="bi bi-gem"></i> Upgrade</button>
+                            </div>
                             <button class="sb-auth-btn" id="sidebarAuthBtn" type="button">
                                 <span class="sb-auth-dot" id="sidebarAuthDot"></span>
                                 <span id="sidebarAuthText">Sign in to unlock AI</span>
@@ -3443,6 +3451,10 @@
                 <div class="btn-row" id="signOutRow" style="display:none;">
                     <button class="btn-quiet sec-btn" id="signOutBtn"><i class="bi bi-box-arrow-right"></i> Sign out</button>
                 </div>
+                <div class="btn-row">
+                    <button class="btn-quiet" id="acctUpgradeBtn" type="button"><i class="bi bi-gem"></i> Upgrade plan</button>
+                    <button class="btn-quiet sec-btn" id="acctHistoryBtn" type="button"><i class="bi bi-clock-history"></i> Payment history</button>
+                </div>
                 <hr class="modal-divider">
             </div>
             <div class="local-row">
@@ -3637,7 +3649,7 @@
                 <div class="pc-li"><i class="bi bi-arrow-repeat"></i><div><b>Self-updating</b> — new versions install themselves.</div></div>
             </div>
             <div class="pc-actions">
-                <a class="btn-quiet" href="dist/CODEXIS-Blubrands-AI-Setup-1.0.17.exe" download="CODEXIS-Blubrands-AI-Setup-1.0.17.exe"><i class="bi bi-download"></i> Install CODEXIS app <b style="font-weight:600; opacity:.7;">· Windows</b></a>
+                <a class="btn-quiet" href="dist/CODEXIS-Blubrands-AI-Setup-1.0.18.exe" download="CODEXIS-Blubrands-AI-Setup-1.0.18.exe"><i class="bi bi-download"></i> Install CODEXIS app <b style="font-weight:600; opacity:.7;">· Windows</b></a>
                 <a class="btn-quiet sec-btn" href="codexis-download.html">View download page</a>
                 
                 <button class="btn-quiet sec-btn" data-close>Later</button>
@@ -4190,7 +4202,7 @@
         // Mobile app builds hand off to the CODEXIS AI desktop agent (folder-connected coding on your machine)
         const CODEXIS_DESKTOP_URL = 'https://codexis.ai/en/codexis-ai-2-0/desktop-aplikace';
         // Local portable build shipped with the site — served straight from the folder
-        const CODEXIS_DESKTOP_FILE = 'dist/CODEXIS-Blubrands-AI-Portable-1.0.17.exe';
+        const CODEXIS_DESKTOP_FILE = 'dist/CODEXIS-Blubrands-AI-Portable-1.0.18.exe';
         const CODEXIS_FILE_SIZE = '91 MB';
         let keyIndex = 0;
         function keyPool() {
@@ -4215,6 +4227,10 @@
             el.innerHTML = '<i class="bi bi-' + (paid ? 'gem' : 'person-fill') + '"></i> <b>' + (PLAN_LABELS_UI[planId] || planId) +
                 '</b> plan · messages <b>' + usageState.chat + '</b> · images <b>' + usageState.image + '</b> · videos <b>' + usageState.video + '</b> today' + expiry;
             el.style.color = paid ? '#4ade80' : 'var(--ink-2)';
+            const sb = document.getElementById('sbPlanLine');
+            if (sb) sb.textContent = (PLAN_LABELS_UI[planId] || planId) + ' · ' + usageState.chat + ' msgs · ' + usageState.image + ' imgs';
+            const up = document.getElementById('sbUpgradeBtn');
+            if (up) up.style.display = planId === 'premium' ? 'none' : '';
         }
         function clearSession() {
             authToken = null; currentUser = null; isAuthenticated = false;
@@ -4290,6 +4306,15 @@
             else done();
         });
         document.getElementById('sidebarAuthBtn')?.addEventListener('click', () => showSettings(true));
+        /* Upgrade entry points (sidebar plan block + account modal) */
+        const openUpgrade = () => {
+            if (!isAuthenticated || !authToken) { showSettings(true); return; }
+            try { openPop('popPlan'); } catch (e) {}
+        };
+        document.getElementById('sbUpgradeBtn')?.addEventListener('click', openUpgrade);
+        document.getElementById('sbPlanLine')?.addEventListener('click', openUpgrade);
+        document.getElementById('acctUpgradeBtn')?.addEventListener('click', () => { showSettings(false); openUpgrade(); });
+        document.getElementById('acctHistoryBtn')?.addEventListener('click', () => { showSettings(false); if (typeof renderBilling === 'function') renderBilling(); try { openPop('popBilling'); } catch (e) {} });
         document.getElementById('aiChatBtn').addEventListener('click', () => { if (!isFs()) setFs(true); else chatInput.focus(); });
         // "Open AI Studio" CTAs (hero + final CTA) launch the app view instead of jumping to the section
         document.querySelectorAll('a.cta[href="#chatSection"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (!isFs()) setFs(true); }));
@@ -4328,8 +4353,8 @@
             flagUsage(r);
             if (isUsageLimit(r)) {
                 let info = null; try { info = await r.clone().json(); } catch (e) {}
-                const label = (info && info.planLabel) || 'Starter';
-                const lim = (info && info.limit) || (kind === 'image' ? '8' : kind === 'video' ? '3' : '30');
+                const label = (info && info.planLabel) || 'Free';
+                const lim = (info && info.limit) || (kind === 'image' ? '3' : kind === 'video' ? '0' : '20');
                 const err = new Error(kind === 'image'
                     ? 'Daily image limit reached (' + lim + ' on ' + label + '). Upgrade your plan for more images a day.'
                     : kind === 'video'
@@ -4342,7 +4367,7 @@
                     else usageState.chat = info.used + '/' + info.limit;
                     renderUsageLine();
                 }
-                if (!document.body.classList.contains('desktop-app')) { try { openPop('popPlan'); } catch (e) {} }
+                try { openPop('popPlan'); } catch (e) {} // desktop + web: show upgrade options when a limit is hit
                 throw err;
             }
             if (isAuthRequired(r)) {

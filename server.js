@@ -91,6 +91,8 @@ const PAYNOW = {
     authEmail: (process.env.PAYNOW_AUTH_EMAIL || '').trim()
 };
 const paynowReady = () => !!PAYNOW.id && !!PAYNOW.key && !/^your_/i.test(PAYNOW.id) && !/^your_/i.test(PAYNOW.key);
+/* Paynow API base (override only for sandbox/self-hosted testing via PAYNOW_BASE_URL). */
+const PAYNOW_BASE = String(process.env.PAYNOW_BASE_URL || 'https://www.paynow.co.zw').replace(/\/+$/, '');
 
 /* ---------- upstream AI providers (transparent proxy targets) ---------- */
 const TARGETS = {
@@ -739,6 +741,9 @@ function paynowHashValid(pairs) {
 function assertPaynowUrl(raw) {
     let u;
     try { u = new URL(String(raw)); } catch (e) { throw new Error('Invalid Paynow URL.'); }
+    if (process.env.PAYNOW_BASE_URL) {
+        try { if (u.origin === new URL(PAYNOW_BASE).origin) return u.toString(); } catch (e) {}
+    }
     if (u.protocol !== 'https:' || !(u.hostname === 'paynow.co.zw' || u.hostname.endsWith('.paynow.co.zw'))) throw new Error('Refusing to call a non-Paynow URL.');
     return u.toString();
 }
@@ -840,7 +845,7 @@ async function paynowInitiateCore(user, opts) {
         if (isMobileMoney) pairs.push(['phone', phone], ['method', method]);
         pairs.push(['status', 'Message']);
         pairs.push(['hash', paynowHash(pairs.map(([, v]) => v), PAYNOW.key)]);
-        const r = await fetch(isMobileMoney ? 'https://www.paynow.co.zw/interface/remotetransaction' : 'https://www.paynow.co.zw/interface/initiatetransaction', {
+        const r = await fetch(isMobileMoney ? PAYNOW_BASE + '/interface/remotetransaction' : PAYNOW_BASE + '/interface/initiatetransaction', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams(pairs),
