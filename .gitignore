@@ -13,3 +13,6 @@ data/*.bak-*
 
 !lib/bcryptjs/dist/
 !lib/bcryptjs/dist/**
+
+.vercel
+.env*
