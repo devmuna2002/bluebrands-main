@@ -5,10 +5,11 @@
   "buildCommand": null,
   "outputDirectory": ".",
   "rewrites": [
-    { "source": "/health", "destination": "/api/__health" }
+    { "source": "/health", "destination": "/api/__health" },
+    { "source": "/api/:path*", "destination": "/api/__fn?p=:path*" }
   ],
   "functions": {
-    "api/[...path].js": {
+    "api/*.js": {
       "maxDuration": 60
     }
   }

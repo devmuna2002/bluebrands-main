@@ -2,7 +2,33 @@
 /* Vercel serverless entry: every /api/* request is handled by the one
    canonical backend (server.js). Static files (index.html, assets, ...)
    are served by Vercel directly from the repo root (see vercel.json).
-   The JSON database lives in /tmp on Vercel (writable, per-instance);
-   set BLUBRANDS_DATA_DIR in the dashboard to override. */
+   The store lives in Supabase when SUPABASE_URL + a key (or POSTGRES_*)
+   are configured in the dashboard — see lib/supabase.js — with the
+   local JSON file in BLUBRANDS_DATA_DIR (/tmp on Vercel) as cache.
+   supabaseState.mode in GET /health reports which one is active.
+
+   Routing note: this project's `api/[...path].js` catch-all only matches
+   SINGLE-segment paths at the Vercel edge (/api/usage works,
+   /api/auth/login 404s NOT_FOUND before reaching the function). vercel.json
+   therefore rewrites multi-segment /api/* requests to /api/__fn?p=<path>;
+   below we restore the original /api/<path> URL before delegating, so
+   server.js routing sees exactly the path it would locally. */
 if (!process.env.BLUBRANDS_DATA_DIR) process.env.BLUBRANDS_DATA_DIR = '/tmp/blubrands-data';
-module.exports = require('../server.js');
+const handler = require('../server.js');
+module.exports = (req, res) => {
+    try {
+        const u = new URL(req.url, 'http://localhost');
+        let p = u.searchParams.get('p') || '';
+        if (!p) {
+            const mp = String((req.headers && req.headers['x-matched-path']) || '');
+            if (mp.indexOf('/api/') === 0 && mp.indexOf('/api/__') !== 0) p = mp.slice('/api/'.length);
+        }
+        if (p && u.pathname.indexOf('/api/__') === 0) {
+            const rest = new URLSearchParams(u.searchParams);
+            rest.delete('p');
+            const qs = rest.toString();
+            req.url = '/api/' + String(p).replace(/^\/+/, '') + (qs ? '?' + qs : '');
+        }
+    } catch (e) { /* keep original URL */ }
+    return handler(req, res);
+};
