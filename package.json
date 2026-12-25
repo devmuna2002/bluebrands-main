@@ -10,6 +10,7 @@
     "dist": "electron-builder --win nsis portable"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "dotenv": "^16.6.1",
     "pg": "^8.23.1"
   },
