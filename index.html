@@ -140,7 +140,12 @@
         body.desktop-app .dw-prompt:focus-within { border-color: rgba(124, 108, 255, .6); box-shadow: 0 0 0 4px rgba(42, 18, 207, .2), 0 30px 70px -24px rgba(0, 0, 0, .85); }
         body.desktop-app .dw-prompt textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: #fff; font-size: 16px; line-height: 1.5; min-height: 54px; max-height: 160px; padding: 15px 21px 6px; }
         body.desktop-app .dw-prompt textarea::placeholder { color: var(--ink-3); }
-        body.desktop-app .dw-prompt-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 12px 18px; }
+        body.desktop-app .dw-prompt-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px 12px 18px; }
+        /* welcome icons: filled + grey */
+        body.desktop-app .dw-quick-ic { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); color: #a1a1aa; }
+        body.desktop-app .dw-grid .dw-card .cw-card-ic { background: rgba(255,255,255,.05) !important; color: #a1a1aa !important; box-shadow: none !important; }
+        body.desktop-app .desktop-welcome-history-item i { color: #a1a1aa; }
+        body.desktop-app .desktop-welcome .dw-card-arrow { color: #71717a; }
         body.desktop-app .dw-hint { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-3); font: 500 11.5px/1 var(--mono); }
         body.desktop-app .dw-hint kbd { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); border-bottom-width: 2px; border-radius: 6px; padding: 2px 6px; color: var(--silver); font: inherit; }
         body.desktop-app .dw-go {
@@ -641,7 +646,7 @@
         body.desktop-app .dw-grid .dw-card:nth-child(2) .cw-card-ic,
         body.desktop-app .dw-grid .dw-card:nth-child(3) .cw-card-ic,
         body.desktop-app .dw-grid .dw-card:nth-child(4) .cw-card-ic {
-            background: rgba(59,130,246,.14) !important; color: #60a5fa !important;
+            background: rgba(255,255,255,.05) !important; color: #a1a1aa !important;
         }
         body.desktop-app .dw-grid .dw-card b { font-size: 14px !important; font-weight: 600 !important; color: #f4f4f5 !important; }
         body.desktop-app .dw-grid .dw-card span:not(.cw-card-ic) { font-size: 12.5px !important; color: #8e8e93 !important; }
@@ -2219,7 +2224,7 @@
         .lib-chev { margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); color: var(--silver); cursor: pointer; }
         .lib-doc-card { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 15px 16px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); color: var(--ink-2); margin-bottom: 10px; cursor: pointer; transition: background .15s, border-color .15s; }
         .lib-doc-card:hover { background: rgba(255, 255, 255, .07); border-color: rgba(139, 123, 255, .4); }
-        .lib-doc-card > i { color: #93c5fd; font-size: 19px; margin-top: 2px; flex: none; }
+        .lib-doc-card > i { color: #a1a1aa; font-size: 19px; margin-top: 2px; flex: none; }
         .lib-doc-txt { flex: 1; min-width: 0; }
         .lib-doc-title { color: #fff; font-weight: 600; font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .lib-doc-date { color: var(--ink-3); font-size: 12px; display: block; margin-top: 3px; }
@@ -2251,7 +2256,7 @@
         .biz-shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
         .biz-shortcuts button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 14px; border-radius: 15px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); color: var(--silver); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
         .biz-shortcuts button:hover { background: rgba(255, 255, 255, .07); border-color: rgba(139, 123, 255, .4); }
-        .biz-shortcuts button i { color: #a99cff; font-size: 17px; }
+        .biz-shortcuts button i { color: #a1a1aa; font-size: 17px; }
         @media (max-width: 760px) {
             .biz-cards, .biz-shortcuts { grid-template-columns: 1fr 1fr; }
         }
@@ -2570,13 +2575,13 @@
                 <span class="wt-tick"><i></i><b>HTML STARTERS</b> <em>1-CLICK LIVE PREVIEW</em></span>
                 <span class="wt-tick"><i></i><b>MOBILE BLUEPRINTS</b> <em>REACT NATIVE + EXPO</em></span>
                 <span class="wt-tick"><i></i><b>6 AI MINDS</b> <em>TENDAI · FARAI · NYOTA</em></span>
-                <span class="wt-tick"><i></i><b>ECOCASH &amp; ZIPIT</b> <em>LOCAL ZIM PAYMENTS</em></span>
+                <span class="wt-tick"><i></i><b>ECOCASH · ONEMONEY · INNBUCKS</b> <em>LOCAL ZIM PAYMENTS</em></span>
                 <span class="wt-tick"><i></i><b>BLUEBRANDS HARARE</b> <em>CUSTOM SOFTWARE &amp; CLOUD</em></span>
                 <span class="wt-tick"><i></i><b>FLIER STUDIO</b> <em>&lt;30s PRINT-READY</em></span>
                 <span class="wt-tick"><i></i><b>HTML STARTERS</b> <em>1-CLICK LIVE PREVIEW</em></span>
                 <span class="wt-tick"><i></i><b>MOBILE BLUEPRINTS</b> <em>REACT NATIVE + EXPO</em></span>
                 <span class="wt-tick"><i></i><b>6 AI MINDS</b> <em>TENDAI · FARAI · NYOTA</em></span>
-                <span class="wt-tick"><i></i><b>ECOCASH &amp; ZIPIT</b> <em>LOCAL ZIM PAYMENTS</em></span>
+                <span class="wt-tick"><i></i><b>ECOCASH · ONEMONEY · INNBUCKS</b> <em>LOCAL ZIM PAYMENTS</em></span>
                 <span class="wt-tick"><i></i><b>BLUEBRANDS HARARE</b> <em>CUSTOM SOFTWARE &amp; CLOUD</em></span>
             </div>
         </div>
@@ -2653,7 +2658,7 @@
                             </div>
                             <div class="mv-card">
                                 <div class="mv-row"><b>Web &amp; Mobile Engineering</b><span>Harare, ZW</span></div>
-                                <div class="mv-row"><b>EcoCash / ZIPIT / Cards</b><span>Integrated</span></div>
+                                <div class="mv-row"><b>EcoCash / OneMoney / Cards</b><span>Integrated</span></div>
                                 <div class="mv-row"><b>Direct WhatsApp Support</b><span>+263 77 117 9613 (0771179613)</span></div>
                             </div>
                         </div>
@@ -2850,7 +2855,7 @@
                         <div class="n4-p-cols">
                             <div class="n4-col">
                                 <h3>Web, Mobile &amp; Enterprise Systems</h3>
-                                <p>Custom CRMs, ERPs, banking-grade mobile apps, payment integrations (EcoCash, ZIPIT, Stripe) and clean UI/UX systems.</p>
+                                <p>Custom CRMs, ERPs, banking-grade mobile apps, payment integrations (EcoCash, OneMoney, InnBucks, Stripe) and clean UI/UX systems.</p>
                                 <a class="cta cta-sm" href="services.html">
                                     <span>View all 12 services</span>
                                     <span class="cta-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
@@ -2992,17 +2997,17 @@
                 <div class="sec-h rv">
                     <span class="eb">08 · Packages</span>
                     <h2 class="h2">Simple pricing, <span class="gt">blessed value.</span></h2>
-                    <p class="sub">Start free with local sign-in, or upgrade via EcoCash, ZIPIT or card for HD volume and BlueBrands support.</p>
+                    <p class="sub">Start free with local sign-in, or upgrade via EcoCash, OneMoney, InnBucks, card or Zimswitch for HD volume and BlueBrands support.</p>
                 </div>
 
                 <div class="plans-grid">
                     <div class="pc2 rv">
-                        <h3>Free Trial</h3>
+                        <h3>Free</h3>
                         <p class="ds">For trying the AI magic.</p>
                         <div class="pr"><b>$0</b><span>/ forever</span></div>
                         <ul class="fl">
                             <li>Chat with 6 top AI models</li>
-                            <li>5 image generations / day</li>
+                            <li>3 image generations / day</li>
                             <li>Flier copy + prompts</li>
                             <li>Community support</li>
                         </ul>
@@ -3011,18 +3016,18 @@
 
                     <div class="pc2 hot rv" style="--d:1">
                         <span class="badge">Most Popular</span>
-                        <h3>Creator</h3>
+                        <h3>Pro</h3>
                         <p class="ds">For creators &amp; small businesses.</p>
-                        <div class="pr"><b>$9</b><span>/ month</span></div>
+                        <div class="pr"><b>$9.99</b><span>/ month</span></div>
                         <ul class="fl">
-                            <li>Unlimited AI chat generation</li>
-                            <li>100 HD images / month</li>
+                            <li>250 AI messages / day</li>
+                            <li>50 images / day</li>
                             <li>Website HTML downloads + preview</li>
                             <li>App plans + UI mockups</li>
                             <li>Priority generation queue</li>
                         </ul>
-                        <button class="cta cta-full plan-cta" data-plan="Creator">
-                            <span>Choose Creator</span>
+                        <button class="cta cta-full plan-cta" data-plan="pro">
+                            <span>Choose Pro</span>
                             <span class="cta-ar">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
@@ -3031,20 +3036,20 @@
                     </div>
 
                     <div class="pc2 rv" style="--d:2">
-                        <h3>Studio</h3>
+                        <h3>Premium</h3>
                         <p class="ds">For agencies &amp; growing teams.</p>
                         <div class="pr"><b>$19</b><span>/ month</span></div>
                         <ul class="fl">
-                            <li>Everything in Creator</li>
+                            <li>Everything in Pro</li>
                             <li>Unlimited HD images</li>
                             <li>Up to 5 team seats</li>
                             <li>BlueBrands deployment support</li>
                             <li>WhatsApp priority support</li>
                         </ul>
-                        <button class="btn2 plan-cta" data-plan="Studio" style="width:100%;">Choose Studio</button>
+                        <button class="btn2 plan-cta" data-plan="premium" style="width:100%;">Choose Premium</button>
                     </div>
                 </div>
-                <p class="plans-note">Pay securely right here with <b>Paynow — EcoCash, ZIPIT or OneWallet</b> (card accepted too), or contact BlueBrands on WhatsApp (+263 77 117 9613 (0771179613)).</p>
+                <p class="plans-note">Pay securely right here with <b>Paynow — EcoCash, OneMoney, InnBucks, card or Zimswitch</b>, or contact BlueBrands on WhatsApp (+263 77 117 9613 (0771179613)).</p>
             </div>
         </section>
 
@@ -3057,24 +3062,20 @@
                 </a>
                 <button class="new-chat-btn dw-newchat" id="desktopWelcomeNewChat" type="button"><i class="bi bi-plus-lg"></i><span>New chat</span></button>
                 <div class="dw-label"><span>Projects</span></div>
-                <button class="dw-quick" id="desktopWelcomeOpenFolder" type="button"><span class="dw-quick-ic"><i class="bi bi-folder2-open"></i></span><span>Open folder</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
-                <button class="dw-quick" id="desktopWelcomeOpenFiles" type="button"><span class="dw-quick-ic"><i class="bi bi-file-earmark-code"></i></span><span>Open files</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
-                                <button class="dw-quick" id="desktopWelcomeLibrary" type="button"><span class="dw-quick-ic"><i class="bi bi-grid"></i></span><span>Library</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
-                <button class="dw-quick" id="desktopWelcomeBusiness" type="button"><span class="dw-quick-ic"><i class="bi bi-briefcase"></i></span><span>Business tools</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                <button class="dw-quick" id="desktopWelcomeOpenFolder" type="button"><span class="dw-quick-ic"><i class="bi bi-folder-fill"></i></span><span>Open folder</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                <button class="dw-quick" id="desktopWelcomeOpenFiles" type="button"><span class="dw-quick-ic"><i class="bi bi-file-earmark-code-fill"></i></span><span>Open files</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                                <button class="dw-quick" id="desktopWelcomeLibrary" type="button"><span class="dw-quick-ic"><i class="bi bi-grid-fill"></i></span><span>Library</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
+                <button class="dw-quick" id="desktopWelcomeBusiness" type="button"><span class="dw-quick-ic"><i class="bi bi-briefcase-fill"></i></span><span>Business tools</span><i class="bi bi-chevron-right dw-quick-chev"></i></button>
                 <div class="dw-label"><span>Recent chats</span><span id="desktopWelcomeHistoryCount">0</span></div>
                 <div class="dw-list" id="desktopWelcomeHistoryList"></div>
                 <div class="dw-foot">
-                    <p class="dw-foot-note">Project folders stay<br>on this machine.</p>
-                    <div class="dw-ver">CODEXIS v1.0.11</div>
+                                        <div class="dw-ver">CODEXIS v1.0.17</div>
                 </div>
             </aside>
             <div class="dw-main">
-                <div class="dw-glow dw-glow-a"></div>
-                <div class="dw-glow dw-glow-b"></div>
                 <div class="dw-top">
                     <div class="dw-top-title">
-                        <span class="dw-top-ic"><i class="bi bi-stars"></i></span>
-                        <span><b>CODEXIS Studio</b><em><span class="dw-ready-dot"></span>Workspace ready</em></span>
+                        <span><b>CODEXIS Studio</b></span>
                     </div>
                     <div class="dw-chip-actions">
                         <button class="sb-auth-btn dw-account" id="desktopWelcomeAccount" type="button">
@@ -3084,45 +3085,40 @@
                 </div>
                 <div class="dw-body">
                     <div class="dw-center">
-                        <div class="dw-orb"><img src="assets/icons/bluebrands-codexis-512.png" alt="CODEXIS"></div>
-                        <div class="dw-eyebrow"><i class="bi bi-stars"></i> CODEXIS · Blubrands AI</div>
                         <h1 class="dw-title">What are we <span class="dw-grad">building</span> today?</h1>
-                        <p class="dw-sub">Describe it in one line — CODEXIS drafts fliers, websites, apps, artwork and code right here on your desktop.</p>
                         <div class="dw-prompt">
                             <textarea id="desktopWelcomePrompt" rows="1" placeholder="Describe a flier, website, picture or app…" aria-label="Start a prompt"></textarea>
                             <div class="dw-prompt-bar">
-                                <span class="dw-hint"><i class="bi bi-keyboard"></i> <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line</span>
                                 <button class="dw-go" id="desktopWelcomePromptSend" type="button">Generate <i class="bi bi-arrow-up"></i></button>
                             </div>
                         </div>
                         <div class="dw-grid">
                             <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="flier">
-                                <span class="cw-card-ic"><i class="bi bi-easel2"></i></span>
-                                <div><b>Design a flier</b><span>Print-ready event posters</span></div>
+                                <span class="cw-card-ic"><i class="bi bi-easel2-fill"></i></span>
+                                <div><b>Design a flier</b></div>
                                 <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
                             <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="website">
-                                <span class="cw-card-ic"><i class="bi bi-window"></i></span>
-                                <div><b>Build a website</b><span>React with live preview</span></div>
+                                <span class="cw-card-ic"><i class="bi bi-grid-1x2-fill"></i></span>
+                                <div><b>Build a website</b></div>
                                 <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
                             <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="picture">
-                                <span class="cw-card-ic"><i class="bi bi-image"></i></span>
-                                <div><b>Generate artwork</b><span>HD AI images</span></div>
+                                <span class="cw-card-ic"><i class="bi bi-image-fill"></i></span>
+                                <div><b>Generate artwork</b></div>
                                 <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
                             <button class="cw-card desktop-starter dw-card" type="button" data-starter-mode="chat">
-                                <span class="cw-card-ic"><i class="bi bi-code-slash"></i></span>
-                                <div><b>Write code</b><span>Python, JS &amp; more</span></div>
+                                <span class="cw-card-ic"><i class="bi bi-file-code-fill"></i></span>
+                                <div><b>Write code</b></div>
                                 <i class="bi bi-arrow-up-right dw-card-arrow"></i>
                             </button>
                         </div>
                         <div class="dw-actions">
-                            <button class="new-chat-btn dw-cta-main" id="desktopStartChat" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(false)"><i class="bi bi-chat-dots"></i> Open AI Studio</button>
-                            <button class="sb-auth-btn dw-cta-ghost" id="desktopWelcomeHistory" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(true)"><i class="bi bi-clock-history"></i> Continue chat</button>
+                            <button class="new-chat-btn dw-cta-main" id="desktopStartChat" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(false)"><i class="bi bi-chat-dots-fill"></i> Open AI Studio</button>
+                            <button class="sb-auth-btn dw-cta-ghost" id="desktopWelcomeHistory" type="button" onclick="window.CODEXISOpenStudio && window.CODEXISOpenStudio(true)"><i class="bi bi-clock-fill"></i> Continue chat</button>
                         </div>
-                        <p class="dw-micro">Open a project folder and CODEXIS reads your code in context — nothing leaves this machine until you ask.</p>
-                    </div>
+                                            </div>
                 </div>
             </div>
         </div>
@@ -3246,12 +3242,14 @@
                         <div id="bizPromptList"></div>
                         <div class="lib-sec-head" style="margin-top:26px"><span>Studio shortcuts</span></div>
                         <div class="biz-shortcuts">
-                            <button type="button" data-fill="Design a 1080x1080 square flier for " data-mode="flier"><i class="bi bi-image"></i><span>Flier · 1080×1080 px</span></button>
-                            <button type="button" data-fill="Design an A6 portrait print flier for " data-mode="flier"><i class="bi bi-file-earmark"></i><span>Flier · A6 Print Size</span></button>
-                            <button type="button" data-fill="Create a website for " data-mode="website"><i class="bi bi-window"></i><span>Website</span></button>
-                            <button type="button" data-fill="Create an app for " data-mode="app"><i class="bi bi-phone"></i><span>App</span></button>
-                            <button type="button" data-fill="Create an image of " data-mode="picture"><i class="bi bi-camera"></i><span>Image</span></button>
-                            <button type="button" data-fill="Create a video of " data-mode="video"><i class="bi bi-play-btn"></i><span>Video</span></button>
+                            <button type="button" data-fill="Design a 1080x1080 square flier for " data-mode="flier"><i class="bi bi-image-fill"></i><span>Flier · 1080×1080 px</span></button>
+                            <button type="button" data-fill="Design an A6 portrait print flier for " data-mode="flier"><i class="bi bi-file-earmark-fill"></i><span>Flier · A6 Print Size</span></button>
+                            <button type="button" data-fill="Create a website for " data-mode="website"><i class="bi bi-grid-1x2-fill"></i><span>Website</span></button>
+                            <button type="button" data-fill="Create an app for " data-mode="app"><i class="bi bi-phone-fill"></i><span>App</span></button>
+                            <button type="button" data-fill="Create an image of " data-mode="picture"><i class="bi bi-camera-fill"></i><span>Image</span></button>
+                            <button type="button" data-fill="Create a video of " data-mode="video"><i class="bi bi-play-btn-fill"></i><span>Video</span></button>
+                            <button type="button" data-fill="Create a document for " data-mode="chat"><i class="bi bi-file-earmark-text-fill"></i><span>Document</span></button>
+                            <button type="button" data-fill="Create a lesson plan for Grade 5 Mathematics (Zimbabwe) on " data-mode="chat"><i class="bi bi-book-fill"></i><span>Teacher resource</span></button>
                         </div>
                     </div>
                 </div>
@@ -3296,7 +3294,6 @@
                                         </div>
                                     </div>
                                     <div class="composer-right">
-                                        <button type="button" class="db-chip" id="dbChip" title="Connected database — click to manage" style="display:none;"><i class="bi bi-database-fill"></i><span id="dbChipTxt">Database</span></button>
                                         <label class="model-picker" style="display:none" title="Auto-switches with the task — pick a model to override until you change mode">
                                             <i class="bi bi-cpu"></i>
                                             <select id="modelSelect" aria-label="Choose AI model">
@@ -3373,7 +3370,7 @@
                         </div>
                         <div class="qa">
                             <button class="qa-q" aria-expanded="false">How do Zimbabwean clients pay for Creator or Studio plans?<i></i></button>
-                            <div class="qa-a"><div><p>Check out right here on the site with <b>Paynow</b> — pick Creator or Studio and pay with <b>EcoCash, ZIPIT or OneWallet</b>; your receipt is saved instantly under Payment history. Prefer chat? Message BlueBrands on WhatsApp (+263 77 117 9613 (0771179613)).</p></div></div>
+                            <div class="qa-a"><div><p>Check out right here on the site with <b>Paynow</b> — pick Starter, Pro or Premium and pay with <b>EcoCash, OneMoney, InnBucks, card or Zimswitch</b>; your receipt is saved instantly under Payment history. Prefer chat? Message BlueBrands on WhatsApp (+263 77 117 9613 (0771179613)).</p></div></div>
                         </div>
                         <div class="qa">
                             <button class="qa-q" aria-expanded="false">Can BlueBrands build a custom production app or CRM for my business?<i></i></button>
@@ -3457,33 +3454,6 @@
                 <button class="btn-quiet sec-btn" id="localSignupBtn">Create Account</button>
             </div>
             <div class="status-line" id="localAuthStatus"></div>
-
-            <hr class="modal-divider">
-            <div class="db-head"><i class="bi bi-database"></i><b>Database</b><span id="dbBadge">Not connected</span></div>
-            <p class="modal-sub">Connect Supabase or any REST database — generated sites and apps ship with real data queries, like v0.</p>
-            <div class="db-row">
-                <select id="dbProvider" aria-label="Database provider">
-                    <option value="supabase">Supabase</option>
-                    <option value="custom">Custom REST / PostgREST</option>
-                    <option value="manual">Manual schema (SQL / other)</option>
-                </select>
-            </div>
-            <div class="db-row" id="dbCredsRow">
-                <input type="url" id="dbUrl" placeholder="https://your-project.supabase.co" aria-label="Database project URL">
-                <input type="password" id="dbKey" placeholder="Anon public key" aria-label="Database anon key">
-            </div>
-            <div class="db-row" id="dbManualRow" style="display:none;">
-                <textarea id="dbManual" rows="3" placeholder="Paste your schema, e.g.&#10;products (id uuid primary key, name text, price numeric)&#10;orders (id uuid, product_id uuid, qty int)" aria-label="Database schema"></textarea>
-            </div>
-            <div class="db-row">
-                <input type="text" id="dbName" placeholder="Connection name (optional)" aria-label="Connection name">
-            </div>
-            <div class="btn-row">
-                <button class="btn-quiet" id="dbConnectBtn"><i class="bi bi-plug"></i> Connect</button>
-                <button class="btn-quiet sec-btn" id="dbDisconnectBtn" style="display:none;">Disconnect</button>
-            </div>
-            <div class="status-line" id="dbStatus"></div>
-            <div class="db-tables" id="dbTables"></div>
         </div>
     </div>
 
@@ -3546,7 +3516,7 @@
             <div class="pc-ic"><i class="bi bi-box-arrow-right"></i></div>
             <div class="pc-eyebrow">Wait — one sec</div>
             <h3>Leaving so soon?</h3>
-            <p class="modal-sub">Take <b>15% off</b> your first month of the Creator plan. Code, on the house:</p>
+            <p class="modal-sub">Take <b>15% off</b> your first month of any paid plan. Code, on the house:</p>
             <div class="pc-code">SAVE15 <button type="button" data-copy="SAVE15">Copy</button></div>
             <div class="pc-actions center">
                 <button class="btn-quiet" data-open="popPlan">See the plans</button>
@@ -3667,7 +3637,7 @@
                 <div class="pc-li"><i class="bi bi-arrow-repeat"></i><div><b>Self-updating</b> — new versions install themselves.</div></div>
             </div>
             <div class="pc-actions">
-                <a class="btn-quiet" href="dist/CODEXIS-Blubrands-AI-Setup-1.0.11.exe" download="CODEXIS-Blubrands-AI-Setup-1.0.11.exe"><i class="bi bi-download"></i> Install CODEXIS app <b style="font-weight:600; opacity:.7;">· Windows</b></a>
+                <a class="btn-quiet" href="dist/CODEXIS-Blubrands-AI-Setup-1.0.17.exe" download="CODEXIS-Blubrands-AI-Setup-1.0.17.exe"><i class="bi bi-download"></i> Install CODEXIS app <b style="font-weight:600; opacity:.7;">· Windows</b></a>
                 <a class="btn-quiet sec-btn" href="codexis-download.html">View download page</a>
                 <a class="btn-quiet sec-btn" href="website.zip" download="bluebrands-website.zip"><i class="bi bi-file-earmark-zip"></i> Full website (.zip)</a>
                 <button class="btn-quiet sec-btn" data-close>Later</button>
@@ -3682,14 +3652,15 @@
             <div class="pc-eyebrow">Packages</div>
             <h3>Which plan fits?</h3>
             <div class="pc-grid">
-                <div class="pc-tile" style="cursor:default;"><i class="bi bi-rocket-takeoff"></i><div>Starter<span>Free forever · 30 messages + 8 images daily</span></div></div>
-                <div class="pc-tile" data-plan="Creator"><i class="bi bi-gem"></i><div>Creator · $9<span>600 messages + 150 images daily, priority queue — tap to pay</span></div></div>
-                <div class="pc-tile" data-plan="Studio"><i class="bi bi-buildings"></i><div>Studio · $19<span>5 team seats, deployment support — tap to pay</span></div></div>
-                <div class="pc-tile" style="cursor:default;"><i class="bi bi-cash-coin"></i><div>Local payment<span>EcoCash / ZIPIT accepted in Zimbabwe</span></div></div>
+                <div class="pc-tile" style="cursor:default;"><i class="bi bi-rocket-takeoff"></i><div>Free<span>Free forever · 20 messages + 3 images daily</span></div></div>
+                <div class="pc-tile" data-plan="starter"><i class="bi bi-lightning-charge"></i><div>Starter · $4.99<span>60 messages + 10 images daily — tap to pay</span></div></div>
+                <div class="pc-tile" data-plan="pro"><i class="bi bi-gem"></i><div>Pro · $9.99<span>250 messages + 50 images daily, priority queue — tap to pay</span></div></div>
+                <div class="pc-tile" data-plan="premium"><i class="bi bi-buildings"></i><div>Premium · $19.99<span>600 messages + 150 images daily, deployment support — tap to pay</span></div></div>
+                <div class="pc-tile" style="cursor:default;"><i class="bi bi-cash-coin"></i><div>Local payment<span>EcoCash / OneMoney / InnBucks / Card / Zimswitch accepted in Zimbabwe</span></div></div>
             </div>
             <div class="pc-actions">
                 <button class="btn-quiet" data-open="popBilling"><i class="bi bi-clock-history"></i> Payment history</button>
-                <a class="btn-quiet" href="https://wa.me/263771179613?text=Good%20day%2C%20BlueBrands%20team.%0A%0AI%20would%20like%20to%20review%20your%20pricing%20plans%20(Creator%20and%20Studio)%20for%20Blubrands%20Ai.%20Kindly%20share%20a%20breakdown%20of%20what%20is%20included%20and%20how%20to%20get%20started.%0A%0AThank%20you." target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Ask on WhatsApp</a>
+                <a class="btn-quiet" href="https://wa.me/263771179613?text=Good%20day%2C%20BlueBrands%20team.%0A%0AI%20would%20like%20to%20review%20your%20pricing%20plans%20(Starter%2C%20Pro%20and%20Premium)%20for%20Blubrands%20Ai.%20Kindly%20share%20a%20breakdown%20of%20what%20is%20included%20and%20how%20to%20get%20started.%0A%0AThank%20you." target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Ask on WhatsApp</a>
                 <button class="btn-quiet sec-btn" data-close>Close</button>
             </div>
         </div>
@@ -3710,15 +3681,15 @@
         </div>
     </div>
 
-    <!-- Paynow checkout · EcoCash / ZIPIT / OneWallet -->
+    <!-- Paynow checkout · EcoCash / OneMoney / InnBucks / Card / Zimswitch (same on desktop + mobile) -->
     <div class="modal" id="popCheckout" role="dialog" aria-modal="true" aria-label="Secure checkout">
         <div class="modal-content pc-sm">
             <button class="close-modal" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
             <div class="pc-eyebrow">Secure checkout</div>
             <h3>Complete your payment</h3>
-            <div class="pay-sum"><span id="coPlanName">Creator plan</span><b id="coPlanPrice">$9 / month</b></div>
+            <div class="pay-sum"><span id="coPlanName">Pro plan</span><b id="coPlanPrice">$9.99 / month</b></div>
             <div class="pay-form" style="margin-top:12px;">
-                <span class="pay-mode" id="coMode">Paynow · EcoCash · ZIPIT</span>
+                <span class="pay-mode" id="coMode">Paynow secure checkout</span>
                 <input class="input-field" id="coName" type="text" placeholder="Full name" autocomplete="name">
                 <div class="pay-row">
                     <input class="input-field" id="coEmail" type="email" placeholder="Email for receipt" autocomplete="email">
@@ -3726,10 +3697,12 @@
                 </div>
                 <div class="pay-methods">
                     <label><input type="radio" name="coMethod" value="ecocash" checked> EcoCash</label>
-                    <label><input type="radio" name="coMethod" value="zipit"> ZIPIT</label>
-                    <label><input type="radio" name="coMethod" value="onewallet"> OneWallet</label>
+                    <label><input type="radio" name="coMethod" value="onemoney"> OneMoney</label>
+                    <label><input type="radio" name="coMethod" value="innbucks"> InnBucks</label>
+                    <label><input type="radio" name="coMethod" value="card"> Visa / Card</label>
+                    <label><input type="radio" name="coMethod" value="zimswitch"> Zimswitch</label>
                 </div>
-                <div class="pay-total"><span>Total due today</span><span id="coTotal">$9.00 USD</span></div>
+                <div class="pay-total"><span>Total due today</span><span id="coTotal">$9.99 USD</span></div>
                 <div class="pay-status" id="coStatus"></div>
                 <button class="cta cta-full" id="coPay" type="button">
                     <span>Pay with Paynow</span>
@@ -3738,7 +3711,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
                     </span>
                 </button>
-                <a class="btn-quiet sec-btn" id="coWa" style="text-align:center;" href="https://wa.me/263771179613?text=Good%20day%2C%20BlueBrands%20team.%0A%0AI%20would%20like%20to%20review%20your%20pricing%20plans%20(Creator%20and%20Studio)%20for%20Blubrands%20Ai.%20Kindly%20share%20a%20breakdown%20of%20what%20is%20included%20and%20how%20to%20get%20started.%0A%0AThank%20you." target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Ask on WhatsApp instead</a>
+                <a class="btn-quiet sec-btn" id="coWa" style="text-align:center;" href="https://wa.me/263771179613?text=Good%20day%2C%20BlueBrands%20team.%0A%0AI%20would%20like%20to%20review%20your%20pricing%20plans%20(Starter%2C%20Pro%20and%20Premium)%20for%20Blubrands%20Ai.%20Kindly%20share%20a%20breakdown%20of%20what%20is%20included%20and%20how%20to%20get%20started.%0A%0AThank%20you." target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Ask on WhatsApp instead</a>
                 <div class="pay-note">Payments processed by Paynow (Zimbabwe). Card details never touch this site.</div>
             </div>
             <div class="pc-actions">
@@ -3755,7 +3728,7 @@
             <div class="rc-center">
                 <div class="rc-ic ok" id="rcIcon"><i class="bi bi-check-lg"></i></div>
                 <div class="pc-eyebrow" id="rcEyebrow">Payment confirmed</div>
-                <h3 id="rcTitle">You're on Creator</h3>
+                <h3 id="rcTitle">You're on Pro</h3>
                 <p class="modal-sub" id="rcSub">Your plan is active — welcome aboard!</p>
             </div>
             <div class="pc-keys rc-keys">
@@ -4217,7 +4190,7 @@
         // Mobile app builds hand off to the CODEXIS AI desktop agent (folder-connected coding on your machine)
         const CODEXIS_DESKTOP_URL = 'https://codexis.ai/en/codexis-ai-2-0/desktop-aplikace';
         // Local portable build shipped with the site — served straight from the folder
-        const CODEXIS_DESKTOP_FILE = 'dist/CODEXIS-Blubrands-AI-Portable-1.0.11.exe';
+        const CODEXIS_DESKTOP_FILE = 'dist/CODEXIS-Blubrands-AI-Portable-1.0.17.exe';
         const CODEXIS_FILE_SIZE = '91 MB';
         let keyIndex = 0;
         function keyPool() {
@@ -4232,12 +4205,14 @@
         let isAuthenticated = !!authToken;
         let currentUser = null;
         /* ---- AI usage counters (backend plan limits) ---- */
-        const usageState = { plan: 'starter', chat: '—', image: '—', video: '—', paidUntil: null };
+        const usageState = { plan: 'free', chat: '—', image: '—', video: '—', paidUntil: null };
+        const PLAN_LABELS_UI = { free: 'Free', starter: 'Starter', pro: 'Pro', premium: 'Premium', paid: 'Premium', creator: 'Pro', studio: 'Premium' };
         function renderUsageLine() {
             const el = document.getElementById('usageLine'); if (!el) return;
-            const paid = usageState.plan === 'paid';
+            const planId = usageState.plan || 'free';
+            const paid = planId !== 'free';
             const expiry = paid && usageState.paidUntil ? ' · Paid through ' + new Date(usageState.paidUntil).toLocaleDateString() : '';
-            el.innerHTML = '<i class="bi bi-' + (paid ? 'gem' : 'person-fill') + '"></i> <b>' + (paid ? 'Paid' : 'Starter') +
+            el.innerHTML = '<i class="bi bi-' + (paid ? 'gem' : 'person-fill') + '"></i> <b>' + (PLAN_LABELS_UI[planId] || planId) +
                 '</b> plan · messages <b>' + usageState.chat + '</b> · images <b>' + usageState.image + '</b> · videos <b>' + usageState.video + '</b> today' + expiry;
             el.style.color = paid ? '#4ade80' : 'var(--ink-2)';
         }
@@ -4251,14 +4226,14 @@
             return 'BB-' + hex.slice(0, 4) + '-' + hex.slice(4, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16);
         }
         async function refreshUsage() {
-            if (!authToken) { usageState.plan = 'starter'; usageState.chat = '—'; usageState.image = '—'; usageState.video = '—'; usageState.paidUntil = null; renderUsageLine(); return; }
+            if (!authToken) { usageState.plan = 'free'; usageState.chat = '—'; usageState.image = '—'; usageState.video = '—'; usageState.paidUntil = null; renderUsageLine(); return; }
             try {
                 const r = await fetch('/api/usage', { headers: { 'X-Auth-Token': authToken } });
                 if (r.status === 401) { clearSession(); syncAuthUI(); renderUsageLine(); return; }
                 if (!r.ok) return;
                 const d = await r.json();
                 usageState.plan = d.plan;
-                usageState.paidUntil = d.paidUntil || null;
+                usageState.paidUntil = d.paidUntil || (d.planExpiresAt ? Date.parse(d.planExpiresAt) : null);
                 usageState.chat = d.used.chat + '/' + d.limits.chat;
                 usageState.image = d.used.image + '/' + d.limits.image;
                 usageState.video = (d.used.video || 0) + '/' + (d.limits.video || 0);
@@ -4343,7 +4318,7 @@
             const c = r.headers.get('X-Usage-Chat');
             const i = r.headers.get('X-Usage-Image');
             const v = r.headers.get('X-Usage-Video');
-            if (p) { usageState.plan = p; if (p !== 'paid') usageState.paidUntil = null; }
+            if (p) { usageState.plan = p; if (p === 'free') usageState.paidUntil = null; }
             if (c) usageState.chat = c;
             if (i) usageState.image = i;
             if (v) usageState.video = v;
@@ -4356,10 +4331,10 @@
                 const label = (info && info.planLabel) || 'Starter';
                 const lim = (info && info.limit) || (kind === 'image' ? '8' : kind === 'video' ? '3' : '30');
                 const err = new Error(kind === 'image'
-                    ? 'Daily image limit reached (' + lim + ' on ' + label + '). Upgrade to Paid for 150 images a day.'
+                    ? 'Daily image limit reached (' + lim + ' on ' + label + '). Upgrade your plan for more images a day.'
                     : kind === 'video'
-                        ? 'Daily video limit reached (' + lim + ' on ' + label + '). Upgrade to Paid for 40 videos a day.'
-                        : 'Daily message limit reached (' + lim + ' on ' + label + '). Upgrade to Paid for 600 messages a day.');
+                        ? 'Daily video limit reached (' + lim + ' on ' + label + '). Upgrade your plan for more videos a day.'
+                        : 'Daily message limit reached (' + lim + ' on ' + label + '). Upgrade your plan for more messages a day.');
                 err.usageLimit = true;
                 if (info && info.used !== undefined) {
                     if (kind === 'image') usageState.image = info.used + '/' + info.limit;
@@ -4424,7 +4399,8 @@
             authToken = d.token; currentUser = d.user;
             try { localStorage.setItem(TOKEN_KEY, d.token); } catch (e) {}
             isAuthenticated = true;
-            if (d.user && d.user.plan) { usageState.plan = d.user.plan; usageState.paidUntil = d.user.paidUntil || null; }
+            if (d.user && d.user.plan) { usageState.plan = d.user.plan; usageState.paidUntil = d.user.paidUntil || (d.user.planExpiresAt ? Date.parse(d.user.planExpiresAt) : null); }
+            if (typeof deskSyncFromServer === 'function') deskSyncFromServer();
         }
         document.getElementById('localLoginBtn').addEventListener('click', async () => {
             const email = document.getElementById('localEmail').value.trim(), pass = document.getElementById('localPass').value;
@@ -4445,94 +4421,27 @@
             try {
                 const d = await authApi('/api/auth/register', { email, password: pass, name: email.split('@')[0] });
                 applySession(d);
-                setStatus(localAuthStatus, 'Account created — Starter plan active.', true); syncAuthUI(); refreshUsage();
+                setStatus(localAuthStatus, 'Account created — Free plan active.', true); syncAuthUI(); refreshUsage();
                 setTimeout(() => showSettings(false), 600);
-                if (activeSession().msgs.length) addMessage('Account created — Blubrands Ai Studio unlocked (Starter: 30 messages + 8 images a day).');
+                if (activeSession().msgs.length) addMessage('Account created — Blubrands Ai Studio unlocked (Free: 20 messages + 3 images a day).');
             } catch (e) { setStatus(localAuthStatus, e.message, false); }
         });
         document.getElementById('signOutBtn').addEventListener('click', async () => {
             try { if (authToken) await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-Auth-Token': authToken } }); } catch (e) {}
-            clearSession(); usageState.plan = 'starter'; usageState.chat = '—'; usageState.image = '—'; usageState.video = '—'; usageState.paidUntil = null; renderUsageLine();
+            if (typeof deskClearSyncState === 'function') deskClearSyncState();
+            clearSession(); usageState.plan = 'free'; usageState.chat = '—'; usageState.image = '—'; usageState.video = '—'; usageState.paidUntil = null; renderUsageLine();
             syncAuthUI();
             setStatus(localAuthStatus, 'Signed out.', null);
             if (activeSession().msgs.length) addMessage('Signed out — AI generation is locked until you sign in again.');
         });
 
-        /* ============ DATABASE CONNECTIONS (v0-style: connect → introspect → generate with real queries) ============ */
+        /* Supabase/REST database connection feature removed.
+           No-op stubs kept for existing call sites (syncAuthUI -> loadDb,
+           generation prompts -> dbCtx). */
         let dbState = null;
-        const dbProvider = document.getElementById('dbProvider'), dbUrlIn = document.getElementById('dbUrl'),
-            dbKeyIn = document.getElementById('dbKey'), dbNameIn = document.getElementById('dbName'),
-            dbManualIn = document.getElementById('dbManual'), dbStatusEl = document.getElementById('dbStatus'),
-            dbTablesEl = document.getElementById('dbTables'), dbBadge = document.getElementById('dbBadge'),
-            dbChip = document.getElementById('dbChip'), dbChipTxt = document.getElementById('dbChipTxt');
-        function dbSchemaText() {
-            if (!dbState) return '';
-            if (dbState.provider === 'manual') return String(dbState.manual || '').trim();
-            return (dbState.schema || []).map(t => t.table + ' (' + t.columns.map(c => c.name + ' ' + c.type).join(', ') + ')').join('\n');
-        }
-        function syncDbUI() {
-            const on = !!dbState, tables = on ? (dbState.schema || []).length : 0;
-            if (dbBadge) { dbBadge.textContent = on ? (dbState.name + (tables ? ' · ' + tables + ' tables' : '')) : 'Not connected'; dbBadge.classList.toggle('on', on); }
-            if (dbChip) dbChip.style.display = on ? 'inline-flex' : 'none';
-            if (dbChipTxt && on) dbChipTxt.textContent = dbState.name + (tables ? ' · ' + tables + ' tbl' : '');
-            const disc = document.getElementById('dbDisconnectBtn');
-            if (disc) disc.style.display = on ? 'inline-flex' : 'none';
-            if (dbTablesEl) {
-                dbTablesEl.innerHTML = '';
-                if (on) (dbState.schema || []).slice(0, 14).forEach(t => {
-                    const i = document.createElement('i'); i.textContent = t.table; dbTablesEl.appendChild(i);
-                });
-            }
-        }
-        async function loadDb() {
-            if (!authToken) { dbState = null; syncDbUI(); return; }
-            try {
-                const r = await fetch('/api/db', { headers: { 'X-Auth-Token': authToken } });
-                if (r.ok) { const d = await r.json(); dbState = d.db || null; }
-            } catch (e) { /* backend offline — keep current state */ }
-            syncDbUI();
-        }
-        dbProvider?.addEventListener('change', () => {
-            const manual = dbProvider.value === 'manual';
-            document.getElementById('dbCredsRow').style.display = manual ? 'none' : 'grid';
-            document.getElementById('dbManualRow').style.display = manual ? 'grid' : 'none';
-        });
-        dbChip?.addEventListener('click', () => { showSettings(true); setTimeout(() => dbStatusEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150); });
-        document.getElementById('dbConnectBtn')?.addEventListener('click', async () => {
-            if (!isAuthenticated || !authToken) { showSettings(true); setStatus(dbStatusEl, 'Sign in to connect a database.', false); return; }
-            const provider = dbProvider.value;
-            setStatus(dbStatusEl, provider === 'manual' ? 'Saving schema…' : 'Reading database schema…', null);
-            try {
-                const r = await fetch('/api/db/connect', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
-                    body: JSON.stringify({ provider, url: dbUrlIn.value.trim(), key: dbKeyIn.value.trim(), name: dbNameIn.value.trim(), schema: dbManualIn.value })
-                });
-                const d = await r.json().catch(() => ({}));
-                if (!r.ok) throw new Error(d.error || 'Could not connect.');
-                dbState = d.db; syncDbUI();
-                const t = (dbState.schema || []).length;
-                setStatus(dbStatusEl, t ? 'Connected · ' + t + ' tables ready — generation now uses them.' : (dbState.note || 'Connected.'), true);
-            } catch (e) { setStatus(dbStatusEl, e.message, false); }
-        });
-        document.getElementById('dbDisconnectBtn')?.addEventListener('click', async () => {
-            try { await fetch('/api/db/disconnect', { method: 'POST', headers: { 'X-Auth-Token': authToken } }); } catch (e) {}
-            dbState = null; syncDbUI(); setStatus(dbStatusEl, 'Database disconnected.', null);
-        });
-        /* System-prompt block injected into every generation while a database is connected */
-        function dbCtx() {
-            if (!dbState) return '';
-            const schema = dbSchemaText();
-            let s = '\n\nConnected database (set up by the user in Settings — use it whenever live data or storage makes the result better):\n' +
-                '- Provider: ' + dbState.provider + ' · name: ' + dbState.name + '\n';
-            if (dbState.provider !== 'manual' && dbState.url) {
-                s += '- REST endpoint: ' + dbState.url + '/rest/v1/\n' +
-                    '- Required headers on every query: apikey: ' + dbState.key + ' and Authorization: Bearer ' + dbState.key + '\n';
-            }
-            if (schema) s += '- Schema — use these exact table and column names, never invent others:\n' + schema.split('\n').map(l => '  ' + l).join('\n') + '\n';
-            s += '- When building a website or app here, wire the UI to this database with real fetch() calls (GET/POST/PATCH as needed) and briefly tell the user the database is connected.';
-            return s;
-        }
+        function loadDb() { return Promise.resolve(); }
+        function syncDbUI() {}
+        function dbCtx() { return ''; }
 
         // Restore the session against the backend on boot
         (async function verifySession() {
@@ -4545,12 +4454,13 @@
                 currentUser = d.user; isAuthenticated = true;
                 if (d.usage) {
                     usageState.plan = d.usage.plan;
-                    usageState.paidUntil = d.usage.paidUntil || null;
+                    usageState.paidUntil = d.usage.paidUntil || (d.usage.planExpiresAt ? Date.parse(d.usage.planExpiresAt) : null);
                     usageState.chat = d.usage.used.chat + '/' + d.usage.limits.chat;
                     usageState.image = d.usage.used.image + '/' + d.usage.limits.image;
                 }
                 syncAuthUI(); renderUsageLine();
-            } catch (e) { /* backend offline — keep optimistic signed-in state */ }
+                if (typeof deskSyncFromServer === 'function') deskSyncFromServer();
+            } catch (e) { /* backend offline — keep optimistic signed-in state */ if (typeof deskSyncFromServer === 'function') deskSyncFromServer(); }
         })();
 
         // Chat Sessions & Output Mode
@@ -4630,6 +4540,7 @@
             if (isUser) rec = { t: 'user', text: String(content), files: meta.files || undefined, mode: chatMode, model: CHAT_MODEL };
             else if (meta.img) rec = meta.img;
             else if (meta.video) rec = meta.video;
+            else if (meta.file) rec = meta.file;
             else if (meta.site) rec = { t: 'site', code: meta.site, name: meta.name, prompt: meta.prompt };
             else if (meta.codexis) rec = { t: 'codexis' };
             else rec = { t: 'text', text: String(content) };
@@ -4963,6 +4874,7 @@
 
         function renderRecord(rec, idx) {
             if (rec.t === 'img') return renderImageRecord(rec);
+            if (rec.t === 'file') return renderFileRecord(rec);
             if (rec.t === 'video') return renderVideoRecord(rec);
             if (rec.t === 'site') return renderSiteRecord(rec);
             if (rec.t === 'codexis') {
@@ -4987,6 +4899,42 @@
             chatMessages.appendChild(div);
         }
 
+        function renderFileRecord(rec) {
+            const { div, bubble } = createMsgShell(false, rec);
+            const head = document.createElement('strong'); head.textContent = rec.filename || rec.title || 'Generated file';
+            bubble.appendChild(head);
+            const meta = document.createElement('div');
+            meta.style.cssText = 'font-size:12px;opacity:.75;margin:4px 0 8px;';
+            meta.textContent = String(rec.format || 'FILE').toUpperCase() + (rec.size ? ' · ' + Math.max(1, Math.round(rec.size / 1024)) + ' KB' : '') + ' · saved in Library › Documents';
+            bubble.appendChild(meta);
+            const links = document.createElement('div'); links.className = 'msg-actions';
+            const dl = document.createElement('button');
+            dl.type = 'button'; dl.className = 'btn-quiet';
+            dl.innerHTML = '<i class="bi bi-download"></i> Download';
+            dl.addEventListener('click', async () => {
+                const old = dl.innerHTML;
+                dl.disabled = true; dl.innerHTML = '<i class="bi bi-hourglass-split"></i> Preparing…';
+                try {
+                    const headers = {};
+                    if (authToken) headers['X-Auth-Token'] = authToken;
+                    const r = await fetch('/api/artifacts/' + encodeURIComponent(rec.artifactId) + '/download', { headers });
+                    if (!r.ok) throw new Error('Download failed (HTTP ' + r.status + ').');
+                    const blob = await r.blob();
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = rec.filename || 'file';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                    dl.innerHTML = old;
+                } catch (e) {
+                    dl.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Try again';
+                }
+                dl.disabled = false;
+            });
+            links.appendChild(dl);
+            bubble.appendChild(links);
+            chatMessages.appendChild(div);
+        }
         function renderImageRecord(rec) {
             const { div, bubble } = createMsgShell(false, rec);
             const head = document.createElement('strong'); head.textContent = rec.title || 'Generated image';
@@ -5172,7 +5120,7 @@
             filtered.forEach(s => {
                 const item = document.createElement('button'); item.type = 'button';
                 item.className = 'history-item' + (s.id === activeSessionId ? ' active' : '');
-                const ic = document.createElement('i'); ic.className = 'bi bi-chat-square-text';
+                const ic = document.createElement('i'); ic.className = 'bi bi-chat-square-text-fill';
                 const meta = document.createElement('span'); meta.className = 'h-meta';
                 const title = document.createElement('span'); title.className = 'h-title'; title.textContent = s.title;
                 const sub = document.createElement('span'); sub.className = 'h-sub';
@@ -5180,7 +5128,7 @@
                 meta.appendChild(title); meta.appendChild(sub);
                 const del = document.createElement('button'); del.className = 'h-del'; del.type = 'button'; del.title = 'Delete chat';
                 del.innerHTML = '<i class="bi bi-trash3"></i>';
-                del.addEventListener('click', e => { e.stopPropagation(); sessions = sessions.filter(x => x.id !== s.id); if (!sessions.length) sessions = [makeSession()]; activeSessionId = sessions[0].id; saveSessions(); renderSession(); });
+                del.addEventListener('click', e => { e.stopPropagation(); sessions = sessions.filter(x => x.id !== s.id); if (!sessions.length) sessions = [makeSession()]; activeSessionId = sessions[0].id; saveSessions(); if (typeof deskDeleteConversation === 'function') deskDeleteConversation(s.id); renderSession(); });
                 item.appendChild(ic); item.appendChild(meta); item.appendChild(del);
                 item.addEventListener('click', () => {
                     activeSessionId = s.id; localStorage.setItem(ACTIVE_KEY, s.id); renderSession();
@@ -5202,7 +5150,7 @@
             }
             recent.forEach(s => {
                 const item = document.createElement('button'); item.type = 'button'; item.className = 'desktop-welcome-history-item';
-                const icon = document.createElement('i'); icon.className = 'bi bi-chat-square-text';
+                const icon = document.createElement('i'); icon.className = 'bi bi-chat-square-text-fill';
                 const title = document.createElement('span'); title.textContent = s.title || 'New chat';
                 item.appendChild(icon); item.appendChild(title);
                 item.addEventListener('click', () => {
@@ -5606,6 +5554,38 @@
                 /\badd (text|a logo|a border|a background|a filter|effects?|shadows?)\b/i.test(t);
         }
 
+        function blobToDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const fr = new FileReader();
+                fr.onload = () => resolve(fr.result);
+                fr.onerror = reject;
+                fr.readAsDataURL(blob);
+            });
+        }
+        /* Persist EVERY generated image as a data URL so it survives reloads
+           in chat + Library (blob: URLs die with the session). Images over
+           1.5 MB are downscaled to JPEG first so fliers/photos still fit
+           localStorage and conversation sync. */
+        async function blobToPersistedDataUrl(blob) {
+            if (!blob || blob.size <= 1500000) return blobToDataUrl(blob);
+            try {
+                const bmp = await createImageBitmap(blob);
+                const maxDim = 1600;
+                const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(bmp.width * scale));
+                canvas.height = Math.max(1, Math.round(bmp.height * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#111114'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+                if (bmp.close) { try { bmp.close(); } catch (e) {} }
+                let out = canvas.toDataURL('image/jpeg', 0.85);
+                if (out.length > 2200000) out = canvas.toDataURL('image/jpeg', 0.7);
+                return out;
+            } catch (e) {
+                return blobToDataUrl(blob);
+            }
+        }
         async function generateImageSmart(prompt, opts) {
             opts = opts || {}; const w = opts.width || 1024, h = opts.height || 1024, seed = Math.floor(Math.random() * 999999);
             const signal = genController ? genController.signal : undefined;
@@ -5623,13 +5603,12 @@
                 const blob = await res.blob();
                 if (!blob.type || !blob.type.startsWith('image')) throw new Error(modelNameOf(modelId) + ' returned a non-image response.');
                 const ext = blob.type.includes('svg') ? 'svg' : blob.type.includes('jpeg') ? 'jpg' : 'png';
-                // Persist small images as data URLs so they survive reloads in
-                // chat + Library (blob: URLs die with the session). Larger ones
-                // stay session-only blobs; saveSessions sheds oldest first if full.
-                let url = URL.createObjectURL(blob);
-                if (blob.size <= 1500000) {
-                    try { url = await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); }); } catch (e) {}
-                }
+                const blobUrl = URL.createObjectURL(blob);
+                let url = blobUrl;
+                try {
+                    const persisted = await blobToPersistedDataUrl(blob);
+                    if (persisted && String(persisted).indexOf('data:') === 0) { url = persisted; try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
+                } catch (e) {}
                 return { url, mode: 'keyed', model: modelId, name: modelNameOf(modelId), ext };
             };
             let firstError;
@@ -5883,6 +5862,41 @@
             '- Match the brief exactly: real sections, real persuasive copy in the brand\'s voice, working anchor navigation.\n' +
             'No extra commentary inside the code block.';
 
+        /* Missing-tools routing (canonical backend): file generation and
+           Teacher Studio resources produce downloadable artifacts. */
+        function detectFileKind(input) {
+            const t = String(input || '');
+            if (/\b(flier|flyer|poster)\b/i.test(t)) return null;
+            const verb = /\b(create|generate|make|build|write|prepare|draft|produce)\b/i.test(t);
+            if (!verb && /^\s*(what|how|why|when|where|who|which|can you|could you|do you|is|are)\b/i.test(t)) return null; // plain questions stay chat
+            if (/\b(spreadsheet|excel|xlsx|csv)\b/i.test(t) && (verb || /\bspreadsheet\b/i.test(t))) return 'spreadsheet';
+            if (/\b(presentation|powerpoint|pptx|slides?)\b/i.test(t) && verb) return 'presentation';
+            if (/\bpdf\b/i.test(t) && verb) return 'pdf';
+            if (/\b(document|docx)\b/i.test(t) && verb) return 'document';
+            return null;
+        }
+        function detectEduKind(input) {
+            const t = String(input || '').toLowerCase();
+            if (/scheme of work/.test(t)) return 'schemes';
+            if (/lesson plan/.test(t)) return 'lesson-plans';
+            if (/worksheet/.test(t)) return 'worksheets';
+            if (/(exam paper|practice exam|past paper|exam questions)/.test(t)) return 'exams';
+            if (/revision (pack|notes)/.test(t)) return 'revision-packs';
+            if (/textbook chapter/.test(t)) return 'textbooks';
+            return null;
+        }
+        async function generateFileViaApi(kind, prompt, isEdu) {
+            const urlPath = isEdu ? '/api/edu/' + kind : '/api/generate/' + kind;
+            const body = isEdu ? { prompt, context: '', edu: {} } : { prompt, context: '' };
+            const headers = { 'Content-Type': 'application/json' };
+            if (authToken) headers['X-Auth-Token'] = authToken;
+            const r = await fetch(urlPath, { method: 'POST', headers, body: JSON.stringify(body), signal: genController ? genController.signal : undefined });
+            const d = await r.json().catch(() => ({}));
+            if (r.status === 429) { const e = new Error('Daily limit reached. Upgrade your plan for more generations.'); e.usageLimit = true; throw e; }
+            if (r.status === 401 && r.headers.get('X-Auth-Required')) { const e = new Error('Your session expired — sign in again.'); e.authExpired = true; throw e; }
+            if (!r.ok || !d.artifacts || !d.artifacts.length) throw new Error(d.error || 'File generation failed. Please try again.');
+            return d.artifacts[0];
+        }
         async function runGeneration(input, files, forceClarify) {
             files = files || [];
             if (!manualModelPick) applyAutoModel(detectIntent(), input); // per-message auto pick
@@ -5925,6 +5939,20 @@
                     addMessage('', false, { img: { t: 'img', title: 'Edited Design · ' + out.name, url: out.url, prompt: input, model: out.model, ext: out.ext } });
                 }
                 else if (files.length) await streamIntoChat(input, roleSystem('The user attached file(s) — read them carefully, then answer their request precisely and in the exact format they asked for. If the attachment is an image, describe and analyse what you see before answering.'), content);
+                else if (!files.length && detectFileKind(input)) {
+                    const fk = detectFileKind(input);
+                    showTyping('Creating your ' + fk + ' file…');
+                    const art = await generateFileViaApi(fk, input, false);
+                    if (stoppedByUser) return;
+                    addMessage('', false, { file: { t: 'file', title: art.filename, filename: art.filename, format: art.format, artifactId: art.id, size: art.size, prompt: input } });
+                }
+                else if (!files.length && detectEduKind(input)) {
+                    const ek = detectEduKind(input);
+                    showTyping('Creating your teaching resource…');
+                    const art = await generateFileViaApi(ek, input, true);
+                    if (stoppedByUser) return;
+                    addMessage('', false, { file: { t: 'file', title: art.filename, filename: art.filename, format: art.format, artifactId: art.id, size: art.size, prompt: input } });
+                }
                 else if (askClarify) {
                     // New chat + light brief → a few sharp questions first, full design after
                     showTyping('Asking a few quick questions…');
@@ -6039,7 +6067,7 @@
         document.querySelectorAll('.plan-cta').forEach(btn => btn.addEventListener('click', () => {
             const plan = btn.dataset.plan;
             if (plan === 'Free Trial') { showSettings(true); return; }
-            openCheckout(plan);   // Paynow checkout (EcoCash / ZIPIT / OneWallet)
+            openCheckout(plan);   // Paynow checkout (EcoCash / OneMoney / InnBucks / Card / Zimswitch)
         }));
 
         // Export chat transcript
@@ -6356,7 +6384,8 @@
             for (const s of sessions) {
                 for (const m of (s.msgs || [])) {
                     if (m.t === 'img' && m.url) media.push({ url: m.url, title: m.title || 'Generated image', ts: m.ts || s.updated || 0, sessionId: s.id });
-                    if (m.t === 'site' || m.t === 'video' || (m.t === 'text' && /```/.test(String(m.text || '')))) docIds.add(s.id);
+                    if (m.t === 'user' && Array.isArray(m.files)) m.files.forEach(f => { if (f.data && String(f.data).indexOf('data:image') === 0) media.push({ url: f.data, title: f.name || 'Attached image', ts: m.ts || s.updated || 0, sessionId: s.id }); });
+                    if (m.t === 'site' || m.t === 'video' || m.t === 'codexis' || m.t === 'file' || (m.t === 'text' && (/```/.test(String(m.text || '')) || /^#{1,3}\s/m.test(String(m.text || ''))))) docIds.add(s.id);
                 }
             }
             media.sort((a, b) => b.ts - a.ts);
@@ -6417,7 +6446,7 @@
             wrap.innerHTML = '';
             const mkCard = (label, sub) => {
                 const c = document.createElement('div'); c.className = 'lib-doc-card';
-                c.innerHTML = '<i class="bi bi-code-slash"></i><span class="lib-doc-txt"><span class="lib-doc-title"></span><span class="lib-doc-date"></span></span>';
+                c.innerHTML = '<i class="bi bi-file-earmark-code-fill"></i><span class="lib-doc-txt"><span class="lib-doc-title"></span><span class="lib-doc-date"></span></span>';
                 c.querySelector('.lib-doc-title').textContent = label;
                 c.querySelector('.lib-doc-date').textContent = sub;
                 return c;
@@ -6597,103 +6626,269 @@
         renderBizPrompts('brand');
         renderSbLibraryStrip();
 
-        /* ============ PAYNOW CHECKOUT — server signs and verifies payments ============ */
+        /* ============ conversation sync — the same chats on desktop,
+           website and the mobile app (one canonical backend).
+           Desktop records {t,text,url,...} are mirrored to the mobile
+           shape {role,text,images:[{uri}]} on push and translated back
+           on pull, so either client can open either client's chats. */
+        const deskSynced = {};
+        let deskSyncTimer = null;
+        function deskClearSyncState() {
+            for (const k in deskSynced) delete deskSynced[k];
+            if (deskSyncTimer) { clearTimeout(deskSyncTimer); deskSyncTimer = null; }
+        }
+        function deskToServerMsg(m) {
+            const base = Object.assign({}, m);
+            if (m.t === 'img') {
+                base.role = 'assistant';
+                base.text = m.text || m.title || m.prompt || '';
+                if (m.url) { base.images = [{ uri: m.url }]; base.attachmentUri = m.url; }
+            } else if (m.t === 'user') {
+                base.role = 'user'; base.text = m.text || '';
+                if (Array.isArray(m.files) && m.files.length) {
+                    const f0 = m.files[0];
+                    if (f0 && f0.data && String(f0.data).indexOf('data:image') === 0) { base.images = [{ uri: f0.data }]; base.attachmentUri = f0.data; }
+                    base.files = m.files.map(f => Object.assign({ name: f.name, kind: f.kind }, (f.data && String(f.data).length < 300000) ? { data: f.data } : {}));
+                }
+            } else if (m.t === 'file') {
+                base.role = 'assistant'; base.text = m.filename || 'Generated file';
+            } else if (m.t === 'site') {
+                base.role = 'assistant'; base.text = m.name || 'Website';
+            } else if (m.t === 'video') {
+                base.role = 'assistant'; base.text = m.title || 'Video';
+                if (m.url) base.images = [{ uri: m.url }];
+            } else {
+                base.role = 'assistant'; base.text = m.text || '';
+            }
+            return base;
+        }
+        function deskFromServerMsg(m) {
+            if (!m || typeof m !== 'object') return { t: 'text', text: String(m || '') };
+            if (m.t) return m;
+            const imgUri = (Array.isArray(m.images) && m.images[0] && m.images[0].uri) || m.attachmentUri || null;
+            if (imgUri) return { t: 'img', url: imgUri, title: m.text || 'Generated image', prompt: '', ts: Date.now() };
+            if (m.role === 'user') return { t: 'user', text: m.text || '' };
+            return { t: 'text', text: m.text || '' };
+        }
+        function deskQueuePush() {
+            if (!authToken) return;
+            if (deskSyncTimer) clearTimeout(deskSyncTimer);
+            deskSyncTimer = setTimeout(() => {
+                deskSyncTimer = null;
+                if (!authToken) return;
+                sessions.forEach(s => {
+                    if (!s || !s.msgs || !s.msgs.length) return;
+                    if (deskSynced[s.id] === s.updated) return;
+                    const payloadObj = { title: s.title || 'New chat', messages: s.msgs.map(deskToServerMsg), pinned: !!s.pinned, archived: !!s.archived, createdAt: s.createdAt || s.updated, updatedAt: s.updated };
+                    const payload = JSON.stringify(payloadObj);
+                    if (payload.length > 7 * 1024 * 1024) return; // server cap is 8 MB/conversation; keep local-only
+                    deskSynced[s.id] = s.updated;
+                    fetch('/api/conversations/' + encodeURIComponent(s.id), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken }, body: payload })
+                        .then(r => { if (!r.ok) delete deskSynced[s.id]; })
+                        .catch(() => { delete deskSynced[s.id]; });
+                });
+            }, 700);
+        }
+        async function deskSyncFromServer() {
+            if (!authToken || typeof sessions === 'undefined') return;
+            try {
+                const r = await fetch('/api/conversations', { headers: { 'X-Auth-Token': authToken } });
+                if (!r.ok) return;
+                const d = await r.json();
+                const remote = Array.isArray(d.conversations) ? d.conversations : [];
+                let changed = false;
+                remote.forEach(rc => {
+                    deskSynced[rc.id] = rc.updatedAt || rc.createdAt || 0;
+                    const local = sessions.find(x => x.id === rc.id);
+                    if (!local) {
+                        sessions.push({ id: rc.id, title: rc.title || 'New chat', updated: rc.updatedAt || Date.now(), createdAt: rc.createdAt || rc.updatedAt || Date.now(), msgs: (rc.messages || []).map(deskFromServerMsg) });
+                        changed = true;
+                    } else if ((rc.updatedAt || 0) > (local.updated || 0)) {
+                        local.title = rc.title || local.title;
+                        local.updated = rc.updatedAt;
+                        local.msgs = (rc.messages || []).map(deskFromServerMsg);
+                        changed = true;
+                    }
+                });
+                if (changed) {
+                    if (!sessions.some(x => x.id === activeSessionId)) activeSessionId = sessions[0] && sessions[0].id;
+                    saveSessions();
+                    renderHistory();
+                    if (typeof renderSession === 'function') renderSession();
+                }
+                deskQueuePush();
+            } catch (e) { /* offline — local chats keep working and push later */ }
+        }
+        function deskDeleteConversation(id) {
+            if (!authToken || !id) return;
+            delete deskSynced[id];
+            fetch('/api/conversations/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'X-Auth-Token': authToken } }).catch(() => {});
+        }
+        // saveSessions() is the single choke point for chat changes — wrap
+        // it (same pattern as renderHistory above) to push synced copies.
+        if (typeof saveSessions === 'function') {
+            const _deskSaveSessions = saveSessions;
+            saveSessions = function () { _deskSaveSessions(); deskQueuePush(); };
+        }
+
+        /* ============ PAYNOW CHECKOUT — one canonical flow for desktop + mobile ============
+           Server initiates with Paynow (mobile money or card), the plan is
+           activated only after Paynow itself confirms (server polls Paynow
+           with a verified hash). Same endpoints the mobile app uses:
+           POST /api/payments/paynow/initiate, GET .../status/:reference,
+           GET /api/payments/history. */
         const PLANS = {
-            'Creator': { price: 9, blurb: 'Paid access · 600 messages / 150 images daily' },
-            'Studio': { price: 19, blurb: 'Paid access · team and deployment support' }
+            'starter': { name: 'Starter', price: 4.99, blurb: '60 messages + 10 images daily' },
+            'pro': { name: 'Pro', price: 9.99, blurb: '250 messages + 50 images daily' },
+            'premium': { name: 'Premium', price: 19.99, blurb: '600 messages + 150 images daily' }
         };
+        const LEGACY_PLAN_MAP = { creator: 'pro', studio: 'premium', paid: 'premium' };
         const PAY_KEY = 'BlubrandsAi_payments', PENDING_KEY = 'BlubrandsAi_pay_pending';
-        const METHOD_LABELS = { ecocash: 'EcoCash', zipit: 'ZIPIT', onewallet: 'OneWallet' };
+        const METHOD_LABELS = { ecocash: 'EcoCash', onemoney: 'OneMoney', innbucks: 'InnBucks', card: 'Visa / Card', zimswitch: 'Zimswitch' };
+        const MOBILE_METHODS = ['ecocash', 'onemoney', 'innbucks'];
         const OK_STATUSES = ['SUCCESS', 'PAID'];
         const WAIT_STATUSES = ['PENDING', 'TRANSACTION STARTED', 'AWAITING DELIVERY'];
         function loadPays() { try { return JSON.parse(localStorage.getItem(PAY_KEY) || '[]'); } catch (e) { return []; } }
-        function savePay(tx) { try { const l = loadPays(); l.unshift(tx); localStorage.setItem(PAY_KEY, JSON.stringify(l.slice(0, 30))); } catch (e) {} }
+        function savePay(tx) {
+            try {
+                const l = loadPays().filter(x => x.ref !== tx.ref || !tx.ref);
+                l.unshift(tx); localStorage.setItem(PAY_KEY, JSON.stringify(l.slice(0, 30)));
+            } catch (e) {}
+        }
 
-        let coPlan = 'Creator';
+        let coPlan = 'pro', coPollTimer = null;
+        function stopCoPoll() { if (coPollTimer) { clearInterval(coPollTimer); coPollTimer = null; } }
         function openCheckout(plan) {
-            if (!PLANS[plan]) plan = 'Creator';
-            coPlan = plan;
-            popEl('coPlanName').textContent = plan + ' plan';
-            popEl('coPlanPrice').textContent = '$' + PLANS[plan].price + ' / month';
-            popEl('coTotal').textContent = '$' + PLANS[plan].price + '.00 USD';
+            let id = LEGACY_PLAN_MAP[String(plan || '').toLowerCase()] || String(plan || '').toLowerCase();
+            if (!PLANS[id]) id = 'pro';
+            coPlan = id;
+            stopCoPoll();
+            popEl('coPlanName').textContent = PLANS[id].name + ' plan';
+            popEl('coPlanPrice').textContent = '$' + PLANS[id].price + ' / month';
+            popEl('coTotal').textContent = '$' + PLANS[id].price.toFixed(2) + ' USD';
             popEl('coWa').href = 'https://wa.me/263771179613?text=' + encodeURIComponent(
-                'Good day, BlueBrands team.\n\nI would like to complete payment for the ' + plan + ' plan ($' + PLANS[plan].price + '/month) on Blubrands Ai via WhatsApp instead of online checkout. Kindly share the approved payment details for EcoCash, ZIPIT or OneWallet.\n\nThank you.');
+                'Good day, BlueBrands team.\n\nI would like to complete payment for the ' + PLANS[id].name + ' plan ($' + PLANS[id].price + '/month) on Blubrands Ai via WhatsApp instead of online checkout. Kindly share the approved payment details for EcoCash, OneMoney, InnBucks, card or Zimswitch.\n\nThank you.');
             popEl('coStatus').textContent = ''; popEl('coStatus').style.color = '';
             popEl('coPay').disabled = false;
             const mode = popEl('coMode');
-            mode.textContent = 'Paynow secure checkout · payment is required to activate Paid access';
+            mode.textContent = 'Paynow secure checkout · EcoCash · OneMoney · InnBucks · Card · Zimswitch';
             mode.classList.add('live');
             openPop('popCheckout');
         }
-        function checkoutFail(msg) { const st = popEl('coStatus'); st.textContent = msg; st.style.color = '#f87171'; popEl('coPay').disabled = false; }
+        function checkoutFail(msg) { stopCoPoll(); const st = popEl('coStatus'); st.textContent = msg; st.style.color = '#f87171'; popEl('coPay').disabled = false; }
+
+        async function pollPaynowStatus(reference) {
+            const response = await fetch('/api/payments/paynow/status/' + encodeURIComponent(reference), { headers: { 'X-Auth-Token': authToken || '' } });
+            const d = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(d.error || 'Could not check payment status.');
+            return d;
+        }
+        function applyPaidStatus(d, pending) {
+            const tx = {
+                ref: d.reference, plan: d.planLabel || (pending && pending.plan) || 'Pro',
+                amount: Number(d.amountUsd != null ? d.amountUsd : (pending && pending.amount) || 0).toFixed(2),
+                method: (pending && pending.method) || 'ecocash',
+                status: d.paid ? 'PAID' : (d.state === 'failed' ? 'FAILED' : 'PENDING'),
+                paynowRef: '', verified: !!d.paid,
+                paidUntil: (d.user && (d.user.planExpiresAt || d.user.paidUntil)) || null,
+                at: Date.now()
+            };
+            if (d.usage) { usageState.plan = d.usage.plan; usageState.paidUntil = d.usage.paidUntil || null; }
+            if (d.paid) { savePay(tx); try { localStorage.removeItem(PENDING_KEY); } catch (e) {} refreshUsage(); }
+            return tx;
+        }
 
         popEl('coPay')?.addEventListener('click', async () => {
             const name = (popEl('coName').value || '').trim();
             const email = (popEl('coEmail').value || '').trim();
             const phone = (popEl('coPhone').value || '').trim();
             const method = (document.querySelector('input[name="coMethod"]:checked') || {}).value || 'ecocash';
-            if (name.length < 2) return checkoutFail('Enter the name on your EcoCash / ZIPIT account.');
+            if (!authToken) return checkoutFail('Sign in first so your paid plan is saved to your account on every device.');
+            if (name.length < 2) return checkoutFail('Enter the name on your payment account.');
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return checkoutFail('Enter a valid email for your receipt.');
-            if (phone.replace(/\D/g, '').length < 9) return checkoutFail('Enter a valid phone number (e.g. +263 77 117 9613).');
+            if (MOBILE_METHODS.includes(method) && phone.replace(/\D/g, '').length < 9) return checkoutFail('Enter a valid Zimbabwe mobile number (e.g. 0771234567).');
             const st = popEl('coStatus'); st.style.color = ''; st.textContent = 'Preparing secure Paynow checkout…';
             popEl('coPay').disabled = true;
             try {
-                const response = await fetch('/api/billing/start', {
+                const response = await fetch('/api/payments/paynow/initiate', {
                     method: 'POST',
-                    headers: Object.assign({ 'Content-Type': 'application/json' }, authToken ? { 'X-Auth-Token': authToken } : {}),
-                    body: JSON.stringify({ plan: coPlan, name, email, phone, method })
+                    headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
+                    body: JSON.stringify({ plan: coPlan, method, phone })
                 });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(data.error || 'Secure Paynow checkout is unavailable. Paid access remains locked.');
-                const pending = { ref: data.reference, plan: data.plan, amount: data.amount, method: data.method, name, email, at: Date.now() };
+                const pending = { ref: data.reference, plan: data.planLabel || PLANS[coPlan].name, planId: data.plan, amount: data.amountUsd, method: data.method, name, email, at: Date.now() };
                 try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); } catch (e) {}
-                const form = document.createElement('form'); form.method = 'POST'; form.action = data.endpoint; form.style.display = 'none';
-                Object.entries(data.fields || {}).forEach(([key, value]) => {
-                    const input = document.createElement('input'); input.type = 'hidden'; input.name = key; input.value = String(value); form.appendChild(input);
-                });
-                document.body.appendChild(form); form.submit();
+                if (data.redirectUrl) {
+                    st.textContent = 'Opening secure Paynow checkout… complete your payment there and you will come back here.';
+                    window.location.href = data.redirectUrl;
+                    return;
+                }
+                let msg = data.instructions || 'Complete the payment prompt, then we will confirm automatically.';
+                if (data.innbucks) msg += ' InnBucks code: ' + data.innbucks.code + (data.innbucks.expires ? ' (expires ' + data.innbucks.expires + ')' : '');
+                st.textContent = msg + ' Waiting for confirmation…';
+                popEl('coPay').disabled = false;
+                let tries = 0;
+                stopCoPoll();
+                coPollTimer = setInterval(async () => {
+                    tries++;
+                    try {
+                        const d = await pollPaynowStatus(pending.ref);
+                        if (d.paid) {
+                            stopCoPoll();
+                            const tx = applyPaidStatus(d, pending);
+                            showReceipt(tx, pending.name, true);
+                            hidePop('popCheckout');
+                        } else if (d.state === 'failed') {
+                            checkoutFail('The payment was cancelled or not approved, so nothing was activated. You can try again.');
+                        } else if (tries >= 60) {
+                            stopCoPoll();
+                            st.style.color = ''; st.textContent = 'Still waiting for Paynow confirmation — if you approved the payment, your plan activates automatically within a minute. Check Payment history.';
+                        }
+                    } catch (e) { /* keep polling quietly */ }
+                }, 5000);
             } catch (e) { checkoutFail(e && e.message || 'Could not start the payment.'); }
         });
 
-        // Paynow return is only a claim; the backend verifies the signed response before unlocking.
+        // Paynow return is only a claim; the backend polls Paynow itself and
+        // activates the plan only on a hash-verified paid confirmation.
         async function handlePaynowReturn(q) {
-            const status = String(q.status || '').toUpperCase();
+            const claimed = String(q.status || '').toUpperCase();
             let pending = null;
             try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
-            if (pending && q.reference && pending.ref !== q.reference) pending = null;
-            let verified = false, activation = null;
-            if (pending && pending.ref && authToken && q.reference === pending.ref) {
-                try {
-                    const response = await fetch('/api/billing/confirm', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
-                        body: JSON.stringify({
-                            status, id: q.id || '', reference: q.reference || '', paynowRef: q.paynowreference || '',
-                            amount: q.amount || '', pollurl: q.pollurl || '', hash: q.hash || ''
-                        })
-                    });
-                    activation = await response.json().catch(() => ({}));
-                    verified = !!(response.ok && activation.paid === true);
-                    if (verified) { usageState.plan = activation.plan || 'paid'; usageState.paidUntil = activation.paidUntil || null; refreshUsage(); }
-                } catch (e) { activation = { error: 'Could not verify the payment with the server.' }; }
-            }
-            const claimedPaid = OK_STATUSES.indexOf(status) > -1;
-            const tx = {
-                ref: q.reference || (pending && pending.ref) || '—',
-                plan: (pending && pending.plan) || 'Creator',
+            const reference = q.reference || (pending && pending.ref) || '';
+            let tx = {
+                ref: reference || '—', plan: (pending && pending.plan) || 'Pro',
                 amount: q.amount || (pending ? Number(pending.amount).toFixed(2) : '0.00'),
                 method: (pending && pending.method) || 'ecocash',
-                status: claimedPaid && !verified ? 'UNVERIFIED' : status || 'UNKNOWN',
-                paynowRef: q.paynowreference || '—',
-                verified,
-                paidUntil: activation && activation.paidUntil || null,
-                at: Date.now(),
-                verificationError: activation && activation.error || ''
+                status: claimed || 'UNKNOWN', paynowRef: q.paynowreference || '',
+                verified: false, paidUntil: null, at: Date.now(), verificationError: ''
             };
-            savePay(tx);
-            if (verified || !claimedPaid) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
-            showReceipt(tx, pending && pending.name, verified);
+            if (reference && authToken) {
+                try {
+                    const d = await pollPaynowStatus(reference);
+                    const applied = applyPaidStatus(d, pending);
+                    tx = Object.assign(tx, applied);
+                    tx.verificationError = d.paid ? '' : 'Waiting for Paynow to confirm this payment.';
+                } catch (e) { tx.verificationError = 'Could not verify the payment with the server.'; }
+            }
+            if (!tx.verified && OK_STATUSES.indexOf(claimed) > -1) tx.status = 'UNVERIFIED';
+            if (tx.verified) savePay(tx);
+            else savePay(tx);
+            if (tx.verified) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
+            showReceipt(tx, pending && pending.name, tx.verified);
         }
+
+        // Card checkout returns via the server return page; if a payment is
+        // still pending on this device, confirm it quietly on load.
+        (async function resumePendingPayment() {
+            try {
+                const pend = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+                if (!pend || !pend.ref || !authToken) return;
+                const d = await pollPaynowStatus(pend.ref);
+                if (d.paid) handlePaynowReturn({ reference: pend.ref });
+            } catch (e) {}
+        })();
 
         function showReceipt(tx, buyerName, verified) {
             const pendingVerification = tx.status === 'UNVERIFIED' || (OK_STATUSES.indexOf(tx.status) > -1 && verified !== true);
@@ -6707,7 +6902,7 @@
             popEl('rcTitle').textContent = ok ? "You're on " + tx.plan : pendingVerification ? 'Paid access is still locked' : wait ? 'Awaiting confirmation' : 'Payment failed';
             let sub = ok
                 ? first + 'our ' + tx.plan + ' plan is active until ' + new Date(tx.paidUntil || Date.now() + 30 * 864e5).toLocaleDateString() + '. Your receipt is saved under Payment history.'
-                : pendingVerification ? 'We could not verify a successful payment with Paynow. AI remains on the Starter limits until the server confirms payment.'
+                : pendingVerification ? 'We could not verify a successful payment with Paynow. AI remains on the Free limits until the server confirms payment.'
                     : wait ? 'Paynow is confirming your ' + tx.plan + ' payment — it is saved and will show as soon as it clears.'
                         : 'No paid access was activated. Try again or ask us on WhatsApp.';
             if (tx.verificationError) sub += ' ' + tx.verificationError;
@@ -6720,9 +6915,8 @@
             openPop('popReceipt');
         }
 
-        function renderBilling() {
+        function renderBillingRows(pays) {
             const list = popEl('blList'); if (!list) return;
-            const pays = loadPays();
             if (!pays.length) { list.innerHTML = '<div class="bl-empty">No payments yet — your receipts will appear here.</div>'; return; }
             list.innerHTML = '';
             pays.forEach(tx => {
@@ -6737,6 +6931,25 @@
                 list.appendChild(row);
             });
         }
+        function renderBilling() {
+            // Local receipts render instantly; the canonical server history
+            // (same database the mobile app uses) merges in right after.
+            renderBillingRows(loadPays());
+            if (!authToken) return;
+            fetch('/api/payments/history', { headers: { 'X-Auth-Token': authToken } })
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                    if (!d || !Array.isArray(d.history)) return;
+                    const serverRows = d.history.map(h => ({
+                        ref: h.reference, plan: h.planLabel || h.plan, amount: h.amountUsd,
+                        method: h.method, status: h.paid ? 'PAID' : String(h.status || 'PENDING').toUpperCase(),
+                        verified: !!h.paid, paidUntil: null, at: h.createdAt || Date.now(), paynowRef: ''
+                    }));
+                    const seen = new Set(serverRows.map(x => x.ref));
+                    renderBillingRows(serverRows.concat(loadPays().filter(x => !seen.has(x.ref))));
+                })
+                .catch(() => {});
+        }
 
         // Tapping a plan tile in the packages popup opens checkout for that plan
         document.addEventListener('click', e => {
@@ -6744,7 +6957,7 @@
             if (t) { hidePop('popPlan'); openCheckout(t.dataset.plan); }
         }, true);
 
-        popEl('upGo')?.addEventListener('click', () => { hidePop('popUpgrade'); openCheckout('Creator'); });
+        popEl('upGo')?.addEventListener('click', () => { hidePop('popUpgrade'); openCheckout('pro'); });
 
         /* --- popup button actions --- */
         popEl('consentAccept')?.addEventListener('click', () => { try { localStorage.setItem('bb_consent', 'all'); } catch (e) {} hidePop('popConsent'); });

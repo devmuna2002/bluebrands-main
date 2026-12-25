@@ -7,4 +7,9 @@ nul
 dist/
 *.tmp
 *.log
-website.zip
+
+data/db.json
+data/*.bak-*
+
+!lib/bcryptjs/dist/
+!lib/bcryptjs/dist/**

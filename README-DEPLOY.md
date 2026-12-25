@@ -91,3 +91,34 @@ the page cannot load, shows a readable error page instead of a blank window.
   `website.zip` accidentally contained a live Paynow key; rotate that key.
 - No API keys are embedded in `index.html`, `codexis-desktop.js` or the LIX
   app anymore; keys live only in the server environment.
+
+## One backend, one database (website + desktop + mobile)
+
+`server.js` at the repo root is the single canonical backend for all
+three clients. It serves the website, the CODEXIS desktop app, and the
+LIX/SixMinds mobile app from one JSON database (`data/db.json`):
+
+- **Same accounts/plans/payments everywhere.** One catalog
+  (Free / Starter $4.99 / Pro $9.99 / Premium $19.99), one Paynow method
+  set (EcoCash, OneMoney, InnBucks, Card, Zimswitch), one usage ledger.
+  A plan bought in the mobile app is active on desktop, and vice versa.
+- **Synced chats.** Signed-in conversations sync to
+  `/api/conversations` (desktop records are mirrored to the mobile
+  message shape on push and translated back on pull), plus notebooks,
+  scheduled tasks, preferences, storage and avatar.
+- **Desktop behaviour.** On launch CODEXIS probes `http://127.0.0.1:3001`
+  (or `$CODEXIS_SERVER_URL`). If the canonical server is running there
+  it uses it directly — the same database. Otherwise it starts the
+  embedded fallback on port 3010: unpackaged runs use the repo `data/`
+  folder (the same file), packaged installs use the OS user-data folder
+  seeded from `data/seed.json`.
+- **Mobile behaviour.** The app auto-discovers port 3001 on the Wi-Fi
+  (Expo dev host / subnet scan) and talks to the same server.
+- **Retired:** `lix-app/backend` (Express + SQLite) is deprecated — do
+  not run it. Its accounts, conversations, artifacts and curricula were
+  merged into `data/db.json` by `tools/migrate-lix-to-canonical.js`
+  (one-time, backs up first). Passwords migrated from bcrypt are
+  verified with the vendored pure-JS `lib/bcryptjs`, so plain
+  `node server.js` still needs no `npm install`.
+
+Run it: `node server.js` → http://localhost:3001 (health at `/health`).

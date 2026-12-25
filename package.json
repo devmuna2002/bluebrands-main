@@ -1,7 +1,7 @@
 {
   "name": "blubrands-ai",
-  "version": "1.0.11",
-  "description": "Blubrands AI / BlueBrands Zimbabwe — website, AI studio backend and CODEXIS desktop app",
+  "version": "1.0.17",
+  "description": "Blubrands AI / BlueBrands Zimbabwe \u2014 website, AI studio backend and CODEXIS desktop app",
   "main": "desktop-main.js",
   "private": true,
   "scripts": {
@@ -32,7 +32,8 @@
       "services.html",
       "package.json",
       "assets/**/*",
-      "data/db.json"
+      "lib/**/*",
+      "data/seed.json"
     ],
     "win": {
       "target": [

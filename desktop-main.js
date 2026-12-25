@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, Menu } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -77,17 +77,46 @@ function installDesktopFileIPC() {
     });
 }
 
+// ONE canonical backend (server.js) serves website + desktop + mobile
+// from ONE database. If that server is already running on this PC
+// (node server.js on port 3001), the desktop app uses it directly —
+// same accounts, plans, payments, synced chats — instead of starting
+// an embedded copy with a separate local database.
+async function probeSharedServer() {
+    const candidates = [];
+    if (process.env.CODEXIS_SERVER_URL) candidates.push(String(process.env.CODEXIS_SERVER_URL).replace(/\/+$/, ''));
+    candidates.push('http://127.0.0.1:3001');
+    for (const base of candidates) {
+        try {
+            const r = await fetch(base + '/health', { signal: AbortSignal.timeout(900) });
+            if (!r.ok) continue;
+            const d = await r.json().catch(() => null);
+            if (d && d.ok && (d.service === 'blubrands' || d.service === '6minds-api')) return base;
+        } catch (e) { /* not running — fall through to embedded */ }
+    }
+    return null;
+}
+
 function startBackend() {
-    // Host the zero-dependency API in Electron's main process. Keep app data
-    // outside app.asar so account and usage writes survive upgrades.
+    // Embedded fallback (shared server not running): host the same
+    // zero-dependency API in Electron's main process.
+    // - Unpackaged (electron . from the repo): use the repo's own
+    //   data/ directory — literally the same db.json as `node server.js`.
+    // - Packaged install: app.asar is read-only, so keep data in
+    //   userData (survives upgrades), seeded from data/seed.json.
     process.env.PORT = String(DESKTOP_PORT);
     process.env.LEGACY_PORT = '0';
-    const dataDir = path.join(app.getPath('userData'), 'data');
+    const dataDir = app.isPackaged
+        ? path.join(app.getPath('userData'), 'data')
+        : path.join(app.getAppPath(), 'data');
     const dbFile = path.join(dataDir, 'db.json');
     fs.mkdirSync(dataDir, { recursive: true });
     if (!fs.existsSync(dbFile)) {
-        try { fs.copyFileSync(path.join(app.getAppPath(), 'data', 'db.json'), dbFile); }
-        catch (e) { fs.writeFileSync(dbFile, JSON.stringify({ users: {}, sessions: {}, usage: {}, payments: [] }, null, 2)); }
+        let seeded = false;
+        for (const seedName of ['seed.json', 'db.json']) {
+            try { fs.copyFileSync(path.join(app.getAppPath(), 'data', seedName), dbFile); seeded = true; break; } catch (e) {}
+        }
+        if (!seeded) fs.writeFileSync(dbFile, JSON.stringify({ users: {}, sessions: {}, usage: {}, payments: [] }, null, 2));
     }
     process.env.BLUBRANDS_DATA_DIR = dataDir;
     try { require(path.join(app.getAppPath(), 'server.js')); }
@@ -105,8 +134,15 @@ function waitForServer(url, attempts = 60) {
 }
 
 async function createWindow() {
-    startBackend();
-    await waitForServer(DESKTOP_PAGE).catch(e => console.error('[backend] startup timeout:', e.message));
+    const shared = await probeSharedServer().catch(() => null);
+    let pageUrl = DESKTOP_PAGE;
+    if (shared) {
+        pageUrl = shared + '/index.html?desktop=1';
+        console.log('[backend] using shared canonical server at ' + shared + ' (same database as website + mobile app)');
+    } else {
+        startBackend();
+        await waitForServer(DESKTOP_PAGE).catch(e => console.error('[backend] startup timeout:', e.message));
+    }
 
     mainWindow = new BrowserWindow({
         width: 1440,
@@ -129,7 +165,7 @@ async function createWindow() {
 
     mainWindow.maximize();
     console.log('[app] window created', new Date().toISOString());
-    mainWindow.loadURL(DESKTOP_PAGE);
+    mainWindow.loadURL(pageUrl);
     mainWindow.webContents.on('did-finish-load', () => console.log('[app] page loaded', new Date().toISOString()));
 
     // Never leave a blank window: if the page itself fails to load (local
@@ -142,7 +178,7 @@ async function createWindow() {
         const html = '<!doctype html><meta charset="utf-8"><title>CODEXIS — starting problem</title>' +
             '<body style="margin:0;font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif;background:#08080b;color:#f5f5f7;display:grid;place-items:center;min-height:100vh">' +
             '<div style="max-width:520px;padding:32px;text-align:center"><h1 style="font-size:24px;margin:0 0 12px">CODEXIS could not start its local server</h1>' +
-            '<p style="color:#a1a1aa">The built-in Blubrands backend did not answer on port ' + DESKTOP_PORT + '.<br>Please close CODEXIS, make sure no other copy is running, then open it again. If it keeps happening, reinstall CODEXIS.</p>' +
+            '<p style="color:#a1a1aa">The Blubrands backend did not answer.<br>Start the shared server with <b>node server.js</b> (port 3001) so desktop, website and mobile use the same database — or close CODEXIS, make sure no other copy is running, then open it again. If it keeps happening, reinstall CODEXIS.</p>' +
             '<p style="color:#71717a;font-size:13px">Error ' + code + ': ' + desc + '</p></div></body>';
         mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(() => {});
     });
@@ -164,7 +200,11 @@ async function createWindow() {
     });
 }
 
-app.whenReady().then(() => { installDesktopFileIPC(); return createWindow(); });
+app.whenReady().then(() => {
+    Menu.setApplicationMenu(null); // no File/Edit/View/Window/Help menu bar
+    installDesktopFileIPC();
+    return createWindow();
+});
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => {
     // The local API server shares this process and exits with the desktop app.

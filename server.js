@@ -1,14 +1,25 @@
 'use strict';
 /* ============================================================
-   Blubrands Ai backend — zero dependencies (plain Node)
-   • Static hosting for the site (index.html, services.html, assets, downloads)
-   • Account auth (register / login / logout) with scrypt-hashed passwords
-   • AI usage backend: every AI call is proxied here, counted per account
-     and limited per plan  (starter = free, paid = after Paynow checkout)
-   • Paynow billing confirm → upgrades an account to the paid plan
-   Run:  node server.js   →  http://localhost:3001
+   Blubrands / SixMinds — ONE canonical backend for website,
+   CODEXIS desktop app, and the LIX/SixMinds mobile app.
+   • Static hosting (index.html, services.html, assets, downloads)
+   • Accounts (register / login / logout) — X-Auth-Token sessions,
+     scrypt passwords + bcrypt for accounts migrated from the old
+     LIX SQLite database (see tools/migrate-lix-to-canonical.js)
+   • Single JSON database (data/db.json, or BLUBRANDS_DATA_DIR):
+     users, sessions, usage, payments (Paynow), conversations,
+     notebooks, scheduled tasks, preferences, library, artifacts,
+     knowledge/feedback, connectors, token spend. The desktop app
+     connects to this same server (shared 3001) whenever it is
+     running; the mobile app auto-discovers it on the Wi-Fi.
+   • AI proxy: GPT-6 Luna forced server-side (OPENAI_*), Pollinations
+     fallback with server-side key pool, budget guard + kill-switch.
+   • Paynow (Zimbabwe): one catalog + one method set for every
+     client — EcoCash / OneMoney / InnBucks / Card / Zimswitch.
+   Run:  node server.js   ->  http://localhost:3001
+   The old Express backend in lix-app/backend is RETIRED — do not
+   run it (it has a separate database). This file is the backend.
    ============================================================ */
-
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -40,21 +51,46 @@ const DATA_DIR = process.env.BLUBRANDS_DATA_DIR ? path.resolve(process.env.BLUBR
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_DAYS = 30;
 
-/* ---------- plan definitions (daily limits per account) ---------- */
-const PLANS = {
-    starter: { label: 'Starter', chat: 30, image: 8, video: 3 },
-    paid: { label: 'Paid', chat: 600, image: 150, video: 40 }
+/* ---------- plan definitions — ONE catalog shared by website, desktop
+   and mobile (same limits, same prices, same Paynow methods everywhere) ---------- */
+const PLAN_LIMITS = {
+    free:     { chat: 20,  image: 3,   video: 0,  monthlyInputTokens: 300000,   monthlyOutputTokens: 60000,
+                maxOutputTokensPerRequest: 1024 },
+    starter:  { chat: 60,  image: 10,  video: 1,  monthlyInputTokens: 2000000,  monthlyOutputTokens: 500000,
+                maxOutputTokensPerRequest: 2048 },
+    pro:      { chat: 250, image: 50,  video: 10, monthlyInputTokens: 8000000,  monthlyOutputTokens: 2000000,
+                maxOutputTokensPerRequest: 4096 },
+    premium:  { chat: 600, image: 150, video: 40, monthlyInputTokens: 20000000, monthlyOutputTokens: 5000000,
+                maxOutputTokensPerRequest: 8192 }
 };
-const BILLING_PLANS = { Creator: 9, Studio: 19 };
+const PLAN_LABELS = { free: 'Free', starter: 'Starter', pro: 'Pro', premium: 'Premium' };
+/* Legacy names from older builds map onto the canonical tiers. */
+const PLAN_ALIASES = { paid: 'premium', creator: 'pro', studio: 'premium' };
+const PLAN_RANK = { free: 0, starter: 1, pro: 2, premium: 3 };
+const PLAN_CATALOG = [
+    { id: 'free', name: 'Free', priceUsd: 0, annualPriceUsd: 0, period: 'forever', badge: 'Free',
+      features: ['20 standard messages / day', 'Basic Blubrands AI access', '300K in / 60K out tokens per month', 'Limited file analysis'] },
+    { id: 'starter', name: 'Starter', priceUsd: 4.99, annualPriceUsd: 49.90, period: 'month', badge: 'Entry',
+      features: ['60 messages + 10 images / day', '2M input / 500K output tokens per month', 'Coding and debugging', 'File and document analysis', 'Usage dashboard'] },
+    { id: 'pro', name: 'Pro', priceUsd: 9.99, annualPriceUsd: 99.90, period: 'month', badge: 'Recommended',
+      features: ['250 messages + 50 images / day', '8M input / 2M output tokens per month', 'Advanced coding workflows', 'Larger file-analysis allowance', 'Connected integrations'] },
+    { id: 'premium', name: 'Premium', priceUsd: 19.99, annualPriceUsd: 199.90, period: 'month', badge: 'Power Users',
+      features: ['600 messages + 150 images / day', '20M input / 5M output tokens per month', 'Advanced project workflows', 'Expanded creative credits', 'Priority support'] }
+];
+const MOBILE_MONEY_METHODS = ['ecocash', 'onemoney', 'innbucks'];
+const WEB_METHODS = ['card', 'zimswitch'];
+const PAYMENT_METHODS = [...MOBILE_MONEY_METHODS, ...WEB_METHODS];
 const PAID_TERM_MS = 30 * 864e5;
 const PAYNOW = {
-    id: process.env.PAYNOW_INTEGRATION_ID || '',
-    key: process.env.PAYNOW_INTEGRATION_KEY || '',
+    id: (process.env.PAYNOW_INTEGRATION_ID || '').trim(),
+    key: (process.env.PAYNOW_INTEGRATION_KEY || '').trim(),
     endpoint: process.env.PAYNOW_ENDPOINT || 'https://www.paynow.co.zw/Interface/InitiateTransaction',
-    returnUrl: process.env.PAYNOW_RETURN_URL || '',
-    resultUrl: process.env.PAYNOW_RESULT_URL || '',
-    statusUrl: process.env.PAYNOW_STATUS_URL || ''
+    returnUrl: process.env.PAYNOW_RETURN_URL || `http://localhost:${PORT}/api/payments/paynow/return`,
+    resultUrl: process.env.PAYNOW_RESULT_URL || `http://localhost:${PORT}/api/payments/paynow/webhook`,
+    statusUrl: process.env.PAYNOW_STATUS_URL || '',
+    authEmail: (process.env.PAYNOW_AUTH_EMAIL || '').trim()
 };
+const paynowReady = () => !!PAYNOW.id && !!PAYNOW.key && !/^your_/i.test(PAYNOW.id) && !/^your_/i.test(PAYNOW.key);
 
 /* ---------- upstream AI providers (transparent proxy targets) ---------- */
 const TARGETS = {
@@ -76,8 +112,33 @@ const MIME = {
 };
 
 /* ================= tiny JSON store ================= */
-let db = { users: {}, sessions: {}, usage: {}, payments: [] };
+let db = { users: {}, sessions: {}, usage: {}, payments: [], meta: {}, conversations: {}, notebooks: {}, scheduled: {}, preferences: {}, library: {}, userTokens: {}, knowledge: [], feedback: [], connectors: {}, artifacts: {}, eduCountries: [], eduTopics: [], evalTasks: [] };
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) {}
+db.meta = db.meta || {};
+for (const k of ['conversations', 'notebooks', 'scheduled', 'preferences', 'library', 'userTokens', 'connectors', 'artifacts']) if (!db[k] || typeof db[k] !== 'object') db[k] = {};
+for (const k of ['knowledge', 'feedback', 'eduCountries', 'eduTopics', 'evalTasks']) if (!Array.isArray(db[k])) db[k] = [];
+const sha256hex = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+/* One-time heal for databases written by the pre-unification server:
+   old root 'starter' meant FREE and 'paid' meant top tier; old session
+   tokens were stored raw. Canonical DBs (tools/migrate-lix-to-canonical.js)
+   already carry the flags and skip this. */
+if (!db.meta.canonicalPlansV1) {
+    for (const u of Object.values(db.users)) {
+        if (u.plan === 'starter') u.plan = 'free';
+        else if (u.plan === 'paid') u.plan = 'premium';
+        else if (u.plan === 'creator') u.plan = 'pro';
+        else if (u.plan === 'studio') u.plan = 'premium';
+    }
+    db.meta.canonicalPlansV1 = Date.now();
+}
+if (!db.meta.sessionsHashed) {
+    const hashed = {};
+    for (const [tok, s] of Object.entries(db.sessions)) hashed[/^[0-9a-f]{64}$/i.test(tok) ? tok : sha256hex(tok)] = s;
+    db.sessions = hashed;
+    db.meta.sessionsHashed = true;
+}
+db.meta.killSwitch = db.meta.killSwitch === true;
+setTimeout(() => { try { saveDb(); } catch (e) {} }, 0); // persist heal on next tick (saveTimer is live by then)
 
 let saveTimer = null;
 function saveDb() {
@@ -113,18 +174,51 @@ function bumpUsage(userId, kind) {
     saveDb();
 }
 function planOf(user) {
-    if (!user || user.plan !== 'paid' || !Number.isFinite(Number(user.paidUntil)) || Number(user.paidUntil) <= Date.now()) return 'starter';
-    return 'paid';
+    if (!user) return 'free';
+    let p = PLAN_ALIASES[user.plan] || user.plan;
+    if (!PLAN_LIMITS[p]) p = 'free';
+    const exp = Number(user.paidUntil) || (user.planExpiresAt ? Date.parse(user.planExpiresAt) : 0);
+    if (p !== 'free' && exp && exp <= Date.now()) return 'free';
+    return p;
+}
+function planExpiryMs(user) {
+    const plan = planOf(user);
+    if (plan === 'free') return null;
+    const exp = Number(user.paidUntil) || (user.planExpiresAt ? Date.parse(user.planExpiresAt) : 0);
+    return exp || null;
+}
+function userMonthTokens(email, monthKey) {
+    const m = monthKey || today().slice(0, 7);
+    const rec = (db.userTokens && db.userTokens[email] && db.userTokens[email][m]) || {};
+    return {
+        inputTokens: Number(rec.inputTokens) || 0,
+        cachedInputTokens: Number(rec.cachedInputTokens) || 0,
+        outputTokens: Number(rec.outputTokens) || 0,
+        costUsd: Number(rec.costUsd) || 0
+    };
 }
 function usageSnapshot(user) {
     const plan = planOf(user);
+    const limits = PLAN_LIMITS[plan];
+    const used = { chat: usageOf(user.id, 'chat'), image: usageOf(user.id, 'image'), video: usageOf(user.id, 'video') };
+    const pctOf = (u, l) => (l > 0 ? Math.min(100, Math.round((u / l) * 100)) : 100);
+    const exp = planExpiryMs(user);
     return {
         plan,
-        planLabel: PLANS[plan].label,
-        paidUntil: plan === 'paid' ? Number(user.paidUntil) : null,
+        planLabel: PLAN_LABELS[plan],
+        planExpiresAt: exp ? new Date(exp).toISOString() : null,
+        paidUntil: exp,
         date: today(),
-        used: { chat: usageOf(user.id, 'chat'), image: usageOf(user.id, 'image'), video: usageOf(user.id, 'video') },
-        limits: { chat: PLANS[plan].chat, image: PLANS[plan].image, video: PLANS[plan].video }
+        used,
+        limits: Object.assign({}, limits),
+        percent: { chat: pctOf(used.chat, limits.chat), image: pctOf(used.image, limits.image), video: pctOf(used.video, limits.video) },
+        remainingPercent: {
+            chat: Math.max(0, 100 - pctOf(used.chat, limits.chat)),
+            image: Math.max(0, 100 - pctOf(used.image, limits.image)),
+            video: Math.max(0, 100 - pctOf(used.video, limits.video))
+        },
+        monthlyTokens: userMonthTokens(user.email),
+        monthlyLimits: { inputTokens: limits.monthlyInputTokens, outputTokens: limits.monthlyOutputTokens, maxOutputTokensPerRequest: limits.maxOutputTokensPerRequest }
     };
 }
 
@@ -134,7 +228,7 @@ function hashPassword(pass, salt) {
 }
 function createSession(userId) {
     const token = crypto.randomBytes(32).toString('hex');
-    db.sessions[token] = { userId, exp: Date.now() + SESSION_DAYS * 864e5 };
+    db.sessions[sha256hex(token)] = { userId, exp: Date.now() + SESSION_DAYS * 864e5 };
     // opportunistic cleanup of expired sessions
     for (const t of Object.keys(db.sessions)) {
         if (db.sessions[t].exp < Date.now()) delete db.sessions[t];
@@ -147,10 +241,28 @@ function createSession(userId) {
 function getUser(req) {
     const tok = req.headers['x-auth-token'];
     if (!tok) return null;
-    const s = db.sessions[tok];
+    const s = db.sessions[sha256hex(tok)] || db.sessions[tok];
     if (!s || s.exp < Date.now()) return null;
     return db.users[s.userId] || null;
 }
+/* Passwords: new accounts use scrypt; accounts migrated from the old LIX
+   SQLite database carry bcrypt hashes (pure-JS lib/bcryptjs, vendored so
+   plain `node server.js` keeps working with no npm install). */
+let bcryptLib = null;
+try { bcryptLib = require('./lib/bcryptjs'); } catch (e) { try { bcryptLib = require('bcryptjs'); } catch (e2) { bcryptLib = null; } }
+function verifyPassword(user, pass) {
+    if (!user) return false;
+    if (user.hashKind === 'bcrypt') {
+        if (!bcryptLib) return 'unavailable';
+        try { return !!bcryptLib.compareSync(String(pass), String(user.hash || '')); } catch (e) { return false; }
+    }
+    if (!user.salt || !user.hash) return false;
+    const given = Buffer.from(hashPassword(pass, user.salt), 'hex');
+    const stored = Buffer.from(user.hash, 'hex');
+    return given.length === stored.length && crypto.timingSafeEqual(given, stored);
+}
+const ADMIN_EMAILS = new Set(String(process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+const isAdminFor = (u) => !!u && ADMIN_EMAILS.has(String(u.email || '').toLowerCase());
 /* Shareable customer id — BB-XXXX-XXXX-XXXX-XXXX derived from the account id,
    shown in the Account modal so users can quote it for support / referrals */
 function customerIdOf(uid) {
@@ -159,7 +271,15 @@ function customerIdOf(uid) {
 }
 function publicUser(u) {
     const plan = planOf(u);
-    return { id: u.id, customerId: customerIdOf(u.id), email: u.email, name: u.name, plan, paidUntil: plan === 'paid' ? Number(u.paidUntil) : null, createdAt: u.createdAt };
+    const exp = planExpiryMs(u);
+    return {
+        id: u.id, customerId: customerIdOf(u.id), email: u.email, name: u.name, plan,
+        planExpiresAt: exp ? new Date(exp).toISOString() : null,
+        paidUntil: exp,
+        avatarData: u.avatarData || null,
+        createdAt: u.createdAt,
+        isAdmin: isAdminFor(u)
+    };
 }
 
 /* ================= helpers ================= */
@@ -244,7 +364,7 @@ function pollinationsCandidates(req) {
 function maxOutFor(user) {
     const envCap = Number(process.env.LUNA_MAX_OUTPUT_TOKENS || 0);
     if (envCap > 0) return envCap;
-    return planOf(user) === 'paid' ? 8192 : 2048;
+    return PLAN_LIMITS[planOf(user)].maxOutputTokensPerRequest;
 }
 function aiSpend() {
     const m = today().slice(0, 7);
@@ -254,7 +374,7 @@ function aiSpend() {
     if (!Array.isArray(db.aiSpend.alerts)) db.aiSpend.alerts = [];
     return db.aiSpend;
 }
-function recordTokenUsage({ provider, model, inputTokens, cachedInputTokens, outputTokens }) {
+function recordTokenUsage({ provider, model, inputTokens, cachedInputTokens, outputTokens, userEmail }) {
     const billable = Math.max(0, (inputTokens || 0) - (cachedInputTokens || 0));
     const cost = (billable / 1e6) * TOKEN_PRICING_PER_M.input
         + ((cachedInputTokens || 0) / 1e6) * TOKEN_PRICING_PER_M.cachedInput
@@ -265,6 +385,13 @@ function recordTokenUsage({ provider, model, inputTokens, cachedInputTokens, out
     s.cachedInputTokens = (s.cachedInputTokens || 0) + (cachedInputTokens || 0);
     s.outputTokens = (s.outputTokens || 0) + (outputTokens || 0);
     s.requests = (s.requests || 0) + 1;
+    if (userEmail) {
+        const mk = today().slice(0, 7);
+        db.userTokens[userEmail] = db.userTokens[userEmail] || {};
+        const ut = db.userTokens[userEmail][mk] = db.userTokens[userEmail][mk] || { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, costUsd: 0 };
+        ut.inputTokens += (inputTokens || 0); ut.cachedInputTokens += (cachedInputTokens || 0);
+        ut.outputTokens += (outputTokens || 0); ut.costUsd = Number(((ut.costUsd || 0) + cost).toFixed(6));
+    }
     if (GLOBAL_BUDGET_USD > 0) {
         const pct = (s.usd / GLOBAL_BUDGET_USD) * 100;
         for (const t of [50, 75, 90, 100]) {
@@ -376,7 +503,7 @@ async function proxyAi(req, res, url) {
                 ? 'Image generation is not configured yet. Add OPENAI_API_KEY (or POLLINATIONS_API_KEY) to .env and restart the server.'
                 : 'AI provider is not configured. Add OPENAI_API_KEY to .env and restart the server.' });
         }
-        if (AI_KILL_SWITCH) {
+        if (AI_KILL_SWITCH || (db.meta && db.meta.killSwitch === true)) {
             return json(res, 503, { error: 'AI requests are temporarily paused by administrator spending controls.' });
         }
         if (GLOBAL_BUDGET_USD > 0 && aiSpend().usd >= GLOBAL_BUDGET_USD) {
@@ -384,17 +511,23 @@ async function proxyAi(req, res, url) {
         }
         const plan = planOf(user);
         const used = usageOf(user.id, kind);
-        const limit = PLANS[plan][kind];
+        const limit = PLAN_LIMITS[plan][kind];
         if (used >= limit) {
             return json(res, 429, {
                 error: 'limit',
                 plan,
-                planLabel: PLANS[plan].label,
+                planLabel: PLAN_LABELS[plan],
                 kind,
                 used,
                 limit,
                 resetAt: 'midnight'
             }, { 'X-Usage-Limit': '1', 'X-Usage-Plan': plan });
+        }
+        { // monthly Luna token allowance (same guard the mobile app was built against)
+            const mt = userMonthTokens(user.email); const limM = PLAN_LIMITS[plan];
+            if (mt.inputTokens >= limM.monthlyInputTokens || mt.outputTokens >= limM.monthlyOutputTokens) {
+                return json(res, 429, { error: 'Monthly token allowance reached. Upgrade your plan or purchase additional credits.', plan, planLabel: PLAN_LABELS[plan], monthlyTokens: mt, monthlyLimits: { inputTokens: limM.monthlyInputTokens, outputTokens: limM.monthlyOutputTokens } }, { 'X-Usage-Limit': '1', 'X-Usage-Plan': plan });
+            }
         }
         bumpUsage(user.id, kind); // reserve before forwarding (LIX reserveUsage)
         const now = usageOf(user.id, kind);
@@ -471,7 +604,7 @@ async function proxyAi(req, res, url) {
                 outputTokens: estimateTokens(captured)
             };
             recordTokenUsage({
-                provider, model: model || activeModel || LUNA_MODEL,
+                provider, model: model || activeModel || LUNA_MODEL, userEmail: user && user.email,
                 inputTokens: usage.inputTokens, cachedInputTokens: usage.cachedInputTokens, outputTokens: usage.outputTokens
             });
         }
@@ -548,6 +681,706 @@ async function proxyAi(req, res, url) {
 }
 
 
+
+/* ================= canonical shared backend (website + desktop + mobile) =================
+   Everything below serves all three clients from the one JSON database:
+   plans/payments (Paynow), synced conversations/notebooks/scheduled/
+   preferences/library/avatar, artifacts + file generation, file text
+   extraction, web search/site fetch, transcription, knowledge/feedback,
+   eval console, admin spend controls, and connectors. */
+function mustAuth(req, res) {
+    const u = getUser(req);
+    if (!u) { json(res, 401, { error: 'Sign in required.' }, { 'X-Auth-Required': '1' }); return null; }
+    return u;
+}
+function spendBlocked() {
+    return AI_KILL_SWITCH || (db.meta && db.meta.killSwitch === true)
+        || (GLOBAL_BUDGET_USD > 0 && aiSpend().usd >= GLOBAL_BUDGET_USD);
+}
+const ADMIN_API_KEY = (process.env.ADMIN_API_KEY || '').trim();
+function adminGuard(req, res) {
+    const key = String(req.headers['x-admin-key'] || '');
+    if (ADMIN_API_KEY && key && key === ADMIN_API_KEY) return true;
+    const u = getUser(req);
+    if (u && isAdminFor(u)) return true;
+    json(res, 403, { error: 'Administrator access required.' });
+    return false;
+}
+const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- Paynow (one catalog, one method set, hash-verified settle) ---------- */
+const PAID_STATUSES = new Set(['paid', 'awaiting delivery', 'delivered']);
+const FAILED_STATUSES = new Set(['cancelled', 'refunded', 'disputed', 'error', 'amount mismatch']);
+const isGuestEmail = (email) => /@(blubrands|6minds)\.local$/i.test(String(email || ''));
+function canonicalPlanId(raw) {
+    const s = String(raw || '').toLowerCase().trim();
+    return PLAN_ALIASES[s] || s;
+}
+function paynowHash(values, integrationKey) {
+    return crypto.createHash('sha512').update(values.map(v => String(v == null ? '' : v)).join('') + integrationKey, 'utf8').digest('hex').toUpperCase();
+}
+function parsePaynowPairs(text) {
+    const dec = (s) => { try { return decodeURIComponent(String(s).replace(/\+/g, ' ')); } catch (e) { return String(s); } };
+    const pairs = [];
+    for (const part of String(text || '').trim().split('&')) {
+        if (!part) continue;
+        const i = part.indexOf('=');
+        pairs.push([dec(i < 0 ? part : part.slice(0, i)).toLowerCase(), i < 0 ? '' : dec(part.slice(i + 1))]);
+    }
+    return pairs;
+}
+function paynowHashValid(pairs) {
+    const given = pairs.find(([k]) => k === 'hash');
+    if (!given || !PAYNOW.key) return false;
+    const expected = Buffer.from(paynowHash(pairs.filter(([k]) => k !== 'hash').map(([, v]) => v), PAYNOW.key));
+    const actual = Buffer.from(String(given[1]));
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+function assertPaynowUrl(raw) {
+    let u;
+    try { u = new URL(String(raw)); } catch (e) { throw new Error('Invalid Paynow URL.'); }
+    if (u.protocol !== 'https:' || !(u.hostname === 'paynow.co.zw' || u.hostname.endsWith('.paynow.co.zw'))) throw new Error('Refusing to call a non-Paynow URL.');
+    return u.toString();
+}
+async function paynowPoll(pollUrl) {
+    const r = await fetch(assertPaynowUrl(pollUrl), { method: 'POST', signal: AbortSignal.timeout(20000) });
+    const pairs = parsePaynowPairs(await r.text());
+    const m = Object.fromEntries(pairs);
+    if (!pairs.length || String(m.status || '').toLowerCase() === 'error') throw new Error('Paynow status check failed' + (m.error ? ': ' + m.error : ''));
+    if (!paynowHashValid(pairs)) throw new Error('Paynow status failed the security check.');
+    return m;
+}
+function normalizeZwPhone(raw) {
+    let p = String(raw || '').replace(/[\s\-()]/g, '');
+    if (p.startsWith('+263')) p = '0' + p.slice(4); else if (p.startsWith('263')) p = '0' + p.slice(3);
+    return /^07\d{8}$/.test(p) ? p : null;
+}
+function paynowOrderState(o) {
+    return o.applied ? 'paid' : FAILED_STATUSES.has(String(o.status || '').toLowerCase()) ? 'failed' : 'pending';
+}
+function settlePaynowOrder(reference, statusText, paynowRef, amountText) {
+    const order = db.payments.find(x => x.reference === reference);
+    if (!order) return null;
+    let status = String(statusText || order.status).toLowerCase();
+    const amount = Number(order.amount != null ? order.amount : order.amountUsd);
+    if (PAID_STATUSES.has(status) && !order.applied && amountText != null && Math.abs(Number(amountText) - amount) > 0.001) {
+        console.error('[paynow] amount mismatch on ' + reference + ': expected ' + amount + ', Paynow says ' + amountText);
+        status = 'amount mismatch';
+    }
+    order.status = status;
+    if (paynowRef) order.paynowRef = paynowRef;
+    order.updatedAt = Date.now();
+    if (!PAID_STATUSES.has(status) || order.applied) { saveDb(); return order; }
+    const user = db.users[order.email];
+    const target = canonicalPlanId(order.plan);
+    if (user && PLAN_LIMITS[target]) {
+        const current = planOf(user);
+        if (current !== 'free' && current !== target && (PLAN_RANK[current] || 0) > (PLAN_RANK[target] || 0)) {
+            console.error('[paynow] ' + reference + ' is paid but the user already has a higher active plan (' + current + '); needs manual review.');
+        } else {
+            const now = Date.now();
+            const exp = planExpiryMs(user);
+            const from = (current === target && exp && exp > now) ? exp : now;
+            user.plan = target;
+            user.paidUntil = from + PAID_TERM_MS;
+            user.planExpiresAt = new Date(user.paidUntil).toISOString();
+            order.applied = true;
+        }
+    }
+    saveDb();
+    return order;
+}
+function paymentView(o) {
+    const plan = canonicalPlanId(o.plan);
+    return {
+        reference: o.reference, plan, planLabel: PLAN_LABELS[plan] || plan,
+        amountUsd: Number(o.amount != null ? o.amount : o.amountUsd) || 0,
+        method: o.method, status: o.applied ? 'paid' : o.status, state: paynowOrderState(o),
+        paid: !!o.applied, createdAt: o.createdAt, updatedAt: o.updatedAt
+    };
+}
+const paynowHits = new Map();
+async function paynowInitiateCore(user, opts) {
+    const planId = canonicalPlanId(opts.plan);
+    let method = String(opts.method || 'ecocash').toLowerCase();
+    // Legacy website labels -> canonical methods (ZIPIT was a web-checkout label).
+    if (method === 'zipit') method = 'card';
+    if (method === 'onewallet') method = 'onemoney';
+    const pkg = PLAN_CATALOG.find(x => x.id === planId && x.priceUsd > 0);
+    if (!pkg) return { code: 400, body: { error: 'Select a valid paid package.' } };
+    if (!PAYMENT_METHODS.includes(method)) return { code: 400, body: { error: 'Unsupported payment method. Use EcoCash, OneMoney, InnBucks, Card or Zimswitch.' } };
+    const isMobileMoney = MOBILE_MONEY_METHODS.includes(method);
+    let phone = null;
+    if (isMobileMoney) {
+        phone = normalizeZwPhone(opts.phone);
+        if (!phone) return { code: 400, body: { error: 'Enter a valid Zimbabwe mobile number (e.g. 0771234567).' } };
+    }
+    const receiptEmail = String(opts.email || user.email || '').trim();
+    if (!isEmail(receiptEmail)) return { code: 400, body: { error: 'Enter a valid email for your receipt.' } };
+    if (isGuestEmail(user.email)) return { code: 400, body: { code: 'ACCOUNT_REQUIRED', error: 'Create a free account first, so the plan you pay for is saved to your email and never lost.' } };
+    const current = planOf(user);
+    if (current !== 'free' && current !== pkg.id && (PLAN_RANK[current] || 0) >= (PLAN_RANK[pkg.id] || 0)) {
+        return { code: 400, body: { error: 'You already have an active ' + PLAN_LABELS[current] + ' plan.' } };
+    }
+    const nowHits = (paynowHits.get(user.email) || []).filter(ts => ts > Date.now() - 600000);
+    if (nowHits.length >= 12) return { code: 429, body: { error: 'Too many checkout attempts. Try again in a few minutes.' } };
+    if (!paynowReady()) return { code: 503, body: { error: 'Checkout is not configured on the server yet.', paynowConfigured: false } };
+    nowHits.push(Date.now()); paynowHits.set(user.email, nowHits);
+    const reference = 'BB-' + pkg.id.toUpperCase() + '-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    try {
+        const pairs = [
+            ['id', PAYNOW.id],
+            ['reference', reference],
+            ['amount', pkg.priceUsd.toFixed(2)],
+            ['additionalinfo', `Blubrands ${pkg.name} - 30 days`],
+            ['returnurl', PAYNOW.returnUrl],
+            ['resulturl', PAYNOW.resultUrl],
+            ['authemail', PAYNOW.authEmail || receiptEmail]
+        ];
+        if (isMobileMoney) pairs.push(['phone', phone], ['method', method]);
+        pairs.push(['status', 'Message']);
+        pairs.push(['hash', paynowHash(pairs.map(([, v]) => v), PAYNOW.key)]);
+        const r = await fetch(isMobileMoney ? 'https://www.paynow.co.zw/interface/remotetransaction' : 'https://www.paynow.co.zw/interface/initiatetransaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(pairs),
+            signal: AbortSignal.timeout(25000)
+        });
+        const replyPairs = parsePaynowPairs(await r.text());
+        const parsed = Object.fromEntries(replyPairs);
+        if (String(parsed.status || '').toLowerCase() !== 'ok') {
+            console.error('[paynow initiate]', reference, parsed.error || 'no error text');
+            return { code: 400, body: { error: 'Could not start checkout right now. Please check your details and try again.' } };
+        }
+        if (!paynowHashValid(replyPairs) || !parsed.pollurl) {
+            console.error('[paynow initiate]', reference, 'reply failed the security check');
+            return { code: 502, body: { error: 'Payment service returned an unexpected response. Please try again.' } };
+        }
+        const pollUrl = assertPaynowUrl(parsed.pollurl);
+        db.payments.unshift({
+            reference, userId: user.email, email: receiptEmail, plan: pkg.id,
+            amount: pkg.priceUsd, amountUsd: pkg.priceUsd, method, phone: phone || '',
+            pollurl: pollUrl, redirectUrl: parsed.browserurl || '', status: 'pending',
+            applied: false, paynowRef: parsed.paynowreference || '',
+            createdAt: Date.now(), updatedAt: Date.now(), lastPolledAt: 0
+        });
+        if (db.payments.length > 500) db.payments.length = 500;
+        saveDb();
+        return {
+            code: 201,
+            body: {
+                reference, plan: pkg.id, planLabel: pkg.name, amountUsd: pkg.priceUsd, amount: pkg.priceUsd,
+                method, status: 'pending', redirectUrl: parsed.browserurl || null,
+                instructions: parsed.instructions || (isMobileMoney ? `Check ${phone} and enter your PIN to approve $${pkg.priceUsd.toFixed(2)}.` : 'Complete your payment in the browser, then come back to Blubrands Ai.'),
+                innbucks: method === 'innbucks' && parsed.authorizationcode
+                    ? { code: parsed.authorizationcode, expires: parsed.authorizationexpires || null, deepLink: `com.innbucks.customer://purchase?paymentToken=${encodeURIComponent(parsed.authorizationcode)}` }
+                    : null
+            }
+        };
+    } catch (e) {
+        console.error('[paynow initiate]', e.message);
+        return { code: 502, body: { error: 'Could not reach the payment service right now. Please try again.' } };
+    }
+}
+
+/* ---------- synced user stores (conversations, notebooks, ...) ---------- */
+const STORAGE_LIMITS_BYTES = { free: 2 * 1024 ** 3, starter: 2 * 1024 ** 3, pro: 20 * 1024 ** 3, premium: 100 * 1024 ** 3 };
+function storageStats(user) {
+    const email = user.email;
+    const convs = Object.values(db.conversations[email] || {});
+    const nbs = Object.values(db.notebooks[email] || {});
+    const libs = db.library[email] || [];
+    const convBytes = convs.reduce((n, c) => n + Buffer.byteLength(JSON.stringify(c.messages || [])) + Buffer.byteLength(c.title || ''), 0);
+    const nbBytes = nbs.reduce((n, c) => n + Buffer.byteLength(JSON.stringify(c.sources || [])), 0);
+    const libBytes = libs.reduce((n, c) => n + Buffer.byteLength(String(c.content || '')), 0) + Buffer.byteLength(JSON.stringify(db.preferences[email] || ''));
+    const usedBytes = convBytes + nbBytes + libBytes;
+    const limitBytes = STORAGE_LIMITS_BYTES[planOf(user)] || STORAGE_LIMITS_BYTES.free;
+    return {
+        usedBytes, limitBytes, limitGb: Math.round(limitBytes / (1024 ** 3)),
+        pct: Math.min(100, Math.round((usedBytes / limitBytes) * 1000) / 10),
+        breakdown: {
+            conversations: { bytes: convBytes, count: convs.length },
+            notebooks: { bytes: nbBytes, count: nbs.length },
+            media: { bytes: libBytes, count: libs.length }
+        }
+    };
+}
+const PREF_DEFAULTS = { themePref: 'Midnight Blue', notificationsEnabled: true, customPersona: '', avatarColor: '#1f3b8f', avatarUri: null, defaultTaskMode: 'ideas', autoSpeakReplies: false, speechRate: 1.0, mediaAspect: 'Square (1:1)' };
+function prefView(email) {
+    const p = Object.assign({}, PREF_DEFAULTS, db.preferences[email] || {});
+    return {
+        themePref: p.themePref, theme_pref: p.themePref,
+        notificationsEnabled: !!p.notificationsEnabled, notifications_enabled: p.notificationsEnabled ? 1 : 0,
+        customPersona: p.customPersona || '', custom_persona: p.customPersona || '',
+        avatarColor: p.avatarColor, avatar_color: p.avatarColor,
+        avatarUri: p.avatarUri || null, avatar_uri: p.avatarUri || null,
+        defaultTaskMode: p.defaultTaskMode, default_task_mode: p.defaultTaskMode,
+        autoSpeakReplies: !!p.autoSpeakReplies, auto_speak_replies: p.autoSpeakReplies ? 1 : 0,
+        speechRate: p.speechRate, speech_rate: p.speechRate,
+        mediaAspect: p.mediaAspect, media_aspect: p.mediaAspect
+    };
+}
+
+/* ---------- internal Luna calls (file/edu generation) ---------- */
+async function callLunaRaw(messages, maxTokens, user) {
+    let up = null, provider = 'openai', model = LUNA_MODEL;
+    if (OPENAI_KEY) {
+        up = await fetch(OPENAI_BASE + '/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENAI_KEY },
+            body: JSON.stringify({ model: LUNA_MODEL, messages, max_completion_tokens: Math.max(256, maxTokens || 1024) }),
+            signal: AbortSignal.timeout(120000)
+        });
+        if (!up.ok && (up.status === 401 || up.status === 402 || up.status === 429 || up.status >= 500)) { try { await up.body.cancel(); } catch (e) {} up = null; }
+    }
+    if (!up) {
+        provider = 'pollinations'; model = process.env.POLLINATIONS_CHAT_MODEL || 'openai/gpt-6.2-sol';
+        const fwd = { 'Content-Type': 'application/json' };
+        const keys = polliEnvKeys();
+        if (keys.length) fwd.Authorization = /^Bearer\s+/i.test(keys[0]) ? keys[0] : 'Bearer ' + keys[0];
+        up = await fetch(TARGETS.text + '/openai', {
+            method: 'POST', headers: fwd,
+            body: JSON.stringify({ model, messages, max_tokens: Math.max(256, maxTokens || 1024) }),
+            signal: AbortSignal.timeout(120000)
+        });
+    }
+    const data = await up.json().catch(() => null);
+    if (!up.ok || !data) throw Object.assign(new Error('AI provider returned HTTP ' + up.status + '.'), { statusCode: 502 });
+    const usage = data.usage || {};
+    recordTokenUsage({
+        provider, model, userEmail: user && user.email,
+        inputTokens: Number(usage.prompt_tokens || usage.input_tokens) || estimateTokens(JSON.stringify(messages)),
+        cachedInputTokens: Number((usage.prompt_tokens_details && usage.prompt_tokens_details.cached_tokens) || (usage.input_tokens_details && usage.input_tokens_details.cached_tokens)) || 0,
+        outputTokens: Number(usage.completion_tokens || usage.output_tokens) || 0
+    });
+    const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (typeof content !== 'string' || !content.trim()) throw Object.assign(new Error('AI provider returned empty content.'), { statusCode: 502 });
+    return content;
+}
+function stripJsonFences(s) {
+    const t = String(s || '').trim();
+    const fenced = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const body = fenced ? fenced[1].trim() : t;
+    const a = body.indexOf('{'), b = body.lastIndexOf('}');
+    return a >= 0 && b > a ? body.slice(a, b + 1) : body;
+}
+async function callLunaJson(system, userMsg, maxTokens, user) {
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const msg = attempt === 0 ? userMsg : userMsg + '\n\nIMPORTANT: Reply with ONLY one valid JSON object. No markdown fences, no commentary.';
+        const raw = await callLunaRaw([{ role: 'system', content: system }, { role: 'user', content: msg }], maxTokens, user);
+        try { return JSON.parse(stripJsonFences(raw)); } catch (e) { lastErr = e; }
+    }
+    throw Object.assign(new Error('Generated content was not valid JSON (' + (lastErr && lastErr.message) + ').'), { statusCode: 502 });
+}
+async function callLunaText(system, userMsg, maxTokens, user) {
+    return callLunaRaw([{ role: 'system', content: system }, { role: 'user', content: userMsg }], maxTokens, user);
+}
+
+/* ---------- zero-dependency zip writer/reader + file builders ---------- */
+const zlib = require('zlib');
+const xmlEsc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function buildStoreZip(entries) {
+    const chunks = [], central = [];
+    let offset = 0;
+    const now = new Date();
+    const { dosDate, dosTime } = dosDateTime(now);
+    for (const e of entries) {
+        const data = Buffer.isBuffer(e.data) ? e.data : Buffer.from(String(e.data), 'utf8');
+        const nameBuf = Buffer.from(e.name, 'utf8');
+        const crc = crc32(data);
+        const local = Buffer.alloc(30);
+        local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6);
+        local.writeUInt16LE(0, 8); local.writeUInt16LE(dosTime, 10); local.writeUInt16LE(dosDate, 12);
+        local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22);
+        local.writeUInt16LE(nameBuf.length, 26);
+        chunks.push(local, nameBuf, data);
+        const cen = Buffer.alloc(46);
+        cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(20, 4); cen.writeUInt16LE(20, 6); cen.writeUInt16LE(0x0800, 8);
+        cen.writeUInt16LE(0, 10); cen.writeUInt16LE(dosTime, 12); cen.writeUInt16LE(dosDate, 14); cen.writeUInt32LE(crc, 16);
+        cen.writeUInt32LE(data.length, 20); cen.writeUInt32LE(data.length, 24);
+        cen.writeUInt16LE(nameBuf.length, 28); cen.writeUInt32LE(offset, 42);
+        central.push(cen, nameBuf);
+        offset += 30 + nameBuf.length + data.length;
+    }
+    const centralBuf = Buffer.concat(central);
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+    end.writeUInt32LE(centralBuf.length, 12); end.writeUInt32LE(offset, 16);
+    return Buffer.concat([...chunks, centralBuf, end]);
+}
+function unzipEntries(buf) {
+    const out = new Map();
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) {
+        if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Not a ZIP archive.');
+    const count = buf.readUInt16LE(eocd + 10);
+    let off = buf.readUInt32LE(eocd + 16);
+    for (let n = 0; n < count; n++) {
+        if (buf.readUInt32LE(off) !== 0x02014b50) break;
+        const method = buf.readUInt16LE(off + 10);
+        const compSize = buf.readUInt32LE(off + 20);
+        const nameLen = buf.readUInt16LE(off + 28);
+        const extraLen = buf.readUInt16LE(off + 30);
+        const commentLen = buf.readUInt16LE(off + 32);
+        const localOff = buf.readUInt32LE(off + 42);
+        const name = buf.subarray(off + 46, off + 46 + nameLen).toString('utf8');
+        const lNameLen = buf.readUInt16LE(localOff + 26);
+        const lExtraLen = buf.readUInt16LE(localOff + 28);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const raw = buf.subarray(dataStart, dataStart + compSize);
+        try {
+            const data = method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw);
+            if (data.length <= 8 * 1024 * 1024) out.set(name, data);
+        } catch (e) { /* skip damaged entry */ }
+        off += 46 + nameLen + extraLen + commentLen;
+    }
+    return out;
+}
+function genSlug(s) {
+    return String(s || 'document').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'document';
+}
+function docSections(content) {
+    const secs = (content && Array.isArray(content.sections) && content.sections.length) ? content.sections
+        : (content && Array.isArray(content.slides) ? content.slides.map(s => ({ heading: s.heading || s.title || '', paragraphs: s.paragraphs || [], bullets: s.bullets || (Array.isArray(s.points) ? s.points : []) }))
+        : [{ heading: '', paragraphs: [String((content && (content.text || content.body)) || '')] }]);
+    return secs.map(s => ({
+        heading: String(s.heading || s.title || ''),
+        paragraphs: (Array.isArray(s.paragraphs) ? s.paragraphs : (s.paragraph ? [s.paragraph] : [])).map(x => String(x)),
+        bullets: (Array.isArray(s.bullets) ? s.bullets : []).map(x => String(x)),
+        table: (s.table && Array.isArray(s.table.headers)) ? { headers: s.table.headers.map(x => String(x)), rows: (s.table.rows || []).map(r => (Array.isArray(r) ? r : [r]).map(x => String(x == null ? '' : x))) } : null
+    }));
+}
+function markdownFromContent(content) {
+    const out = [];
+    if (content && content.title) out.push('# ' + content.title, '');
+    for (const s of docSections(content)) {
+        if (s.heading) out.push('## ' + s.heading, '');
+        s.paragraphs.filter(Boolean).forEach(p => out.push(p, ''));
+        s.bullets.filter(Boolean).forEach(b => out.push('- ' + b));
+        if (s.bullets.length) out.push('');
+        if (s.table) {
+            out.push('| ' + s.table.headers.join(' | ') + ' |');
+            out.push('| ' + s.table.headers.map(() => '---').join(' | ') + ' |');
+            s.table.rows.forEach(r => out.push('| ' + r.join(' | ') + ' |'));
+            out.push('');
+        }
+    }
+    return out.join('\n');
+}
+function buildDocx(content) {
+    const para = (text, style) => '<w:p>' + (style ? '<w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' : '') + '<w:r><w:t xml:space="preserve">' + xmlEsc(text) + '</w:t></w:r></w:p>';
+    const bulletPara = (text) => '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">' + xmlEsc(text) + '</w:t></w:r></w:p>';
+    let body = '';
+    if (content && content.title) body += para(content.title, 'Title');
+    for (const s of docSections(content)) {
+        if (s.heading) body += para(s.heading, 'Heading1');
+        s.paragraphs.filter(Boolean).forEach(p => { body += para(p); });
+        s.bullets.filter(Boolean).forEach(b => { body += bulletPara(b); });
+        if (s.table) {
+            body += '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>';
+            const row = (cells) => '<w:tr>' + cells.map(c => '<w:tc><w:p><w:r><w:t xml:space="preserve">' + xmlEsc(c) + '</w:t></w:r></w:p></w:tc>').join('') + '</w:tr>';
+            body += '<w:tblGrid>' + s.table.headers.map(() => '<w:gridCol w:w="2400"/>').join('') + '</w:tblGrid>' + row(s.table.headers) + s.table.rows.map(row).join('') + '</w:tbl>';
+        }
+    }
+    const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:body></w:document>';
+    const numbering = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="&#8226;"/><w:lvlPicBulletId w:val="0"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>';
+    return buildStoreZip([
+        { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>' },
+        { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+        { name: 'word/document.xml', data: documentXml },
+        { name: 'word/numbering.xml', data: numbering },
+        { name: 'word/_rels/document.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>' }
+    ]);
+}
+function pdfEscape(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').replace(/[^\x20-\x7E]/g, '?'); }
+function buildPdf(content) {
+    const rawLines = [];
+    if (content && content.title) rawLines.push({ t: content.title, h: true });
+    for (const s of docSections(content)) {
+        if (s.heading) rawLines.push({ t: s.heading, h: true });
+        s.paragraphs.filter(Boolean).forEach(p => rawLines.push({ t: p }));
+        s.bullets.filter(Boolean).forEach(b => rawLines.push({ t: '- ' + b }));
+        if (s.table) {
+            rawLines.push({ t: s.table.headers.join(' | '), h: true });
+            s.table.rows.forEach(r => rawLines.push({ t: r.join(' | ') }));
+        }
+        rawLines.push({ t: '' });
+    }
+    const lines = [];
+    for (const l of rawLines) {
+        let text = String(l.t || '');
+        if (!text) { lines.push(''); continue; }
+        while (text.length > 92) { lines.push(text.slice(0, 92)); text = text.slice(92); }
+        lines.push(text);
+    }
+    if (!lines.length) lines.push('(empty)');
+    const perPage = 44, pages = [];
+    for (let i = 0; i < lines.length; i += perPage) pages.push(lines.slice(i, i + perPage));
+    const objects = []; // index 1-based content
+    const fontObj = 3;
+    const pageObjNums = pages.map((_, i) => 4 + i * 2);
+    const contentObjNums = pages.map((_, i) => 5 + i * 2);
+    objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objects[2] = '<< /Type /Pages /Kids [' + pageObjNums.map(n => n + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>';
+    objects[fontObj] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    pages.forEach((plines, i) => {
+        objects[pageObjNums[i]] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ' + contentObjNums[i] + ' 0 R /Resources << /Font << /F1 ' + fontObj + ' 0 R >> >> >>';
+        let stream = 'BT /F1 11 Tf 44 790 Td 16 TL\n';
+        for (const ln of plines) stream += '(' + pdfEscape(ln) + ') Tj T*\n';
+        stream += 'ET';
+        objects[contentObjNums[i]] = '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream';
+    });
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    for (let n = 1; n < objects.length; n++) {
+        if (!objects[n]) continue;
+        offsets[n] = Buffer.byteLength(pdf);
+        pdf += n + ' 0 obj\n' + objects[n] + '\nendobj\n';
+    }
+    const xrefPos = Buffer.byteLength(pdf);
+    const maxObj = objects.length - 1;
+    pdf += 'xref\n0 ' + (maxObj + 1) + '\n0000000000 65535 f \n';
+    for (let n = 1; n <= maxObj; n++) pdf += String(offsets[n] || 0).padStart(10, '0') + ' 00000 n \n';
+    pdf += 'trailer\n<< /Size ' + (maxObj + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+    return Buffer.from(pdf, 'latin1');
+}
+function colLetter(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function buildXlsx(content) {
+    let headers = [], rows = [];
+    if (content && Array.isArray(content.headers)) { headers = content.headers.map(String); rows = content.rows || []; }
+    else { const t = docSections(content).find(s => s.table); if (t) { headers = t.table.headers; rows = t.table.rows; } }
+    if (!headers.length) { headers = ['Title', 'Content']; rows = docSections(content).map(s => [s.heading, (s.paragraphs[0] || s.bullets[0] || '')]); }
+    const cell = (v, r, c) => '<c r="' + colLetter(c) + (r + 1) + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v == null ? '' : v) + '</t></is></c>';
+    const rowXml = (vals, r) => '<row r="' + (r + 1) + '">' + vals.map((v, c) => cell(v, r, c)).join('') + '</row>';
+    const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rowXml(headers, 0) + rows.map((r, i) => rowXml(Array.isArray(r) ? r : [r], i + 1)).join('') + '</sheetData></worksheet>';
+    return buildStoreZip([
+        { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+        { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+        { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+        { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+        { name: 'xl/worksheets/sheet1.xml', data: sheet }
+    ]);
+}
+function buildHtmlDoc(content) {
+    const title = xmlEsc((content && content.title) || 'Document');
+    let body = '<h1>' + title + '</h1>';
+    for (const s of docSections(content)) {
+        if (s.heading) body += '<h2>' + xmlEsc(s.heading) + '</h2>';
+        s.paragraphs.filter(Boolean).forEach(p => { body += '<p>' + xmlEsc(p) + '</p>'; });
+        if (s.bullets.length) body += '<ul>' + s.bullets.filter(Boolean).map(b => '<li>' + xmlEsc(b) + '</li>').join('') + '</ul>';
+        if (s.table) body += '<table border="1" cellspacing="0" cellpadding="6"><thead><tr>' + s.table.headers.map(h => '<th>' + xmlEsc(h) + '</th>').join('') + '</tr></thead><tbody>' + s.table.rows.map(r => '<tr>' + r.map(c => '<td>' + xmlEsc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    }
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + title + '</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;line-height:1.55;color:#111}table{border-collapse:collapse}th,td{border:1px solid #999;padding:6px 10px}</style></head><body>' + body + '</body></html>';
+}
+function buildPptx(content) {
+    const slides = [];
+    const secs = docSections(content);
+    slides.push({ heading: String((content && content.title) || 'Presentation'), bullets: secs.length ? [secs[0].heading || ''] : [] });
+    for (const s of secs) slides.push({ heading: s.heading || (content && content.title) || 'Slide', bullets: [...s.paragraphs.filter(Boolean), ...s.bullets.filter(Boolean)] });
+    const slideXml = (s) => {
+        const paras = (s.bullets.length ? s.bullets : ['']).map(b => '<a:p><a:pPr lvl="0"><a:buChar char="•"/></a:pPr><a:r><a:t>' + xmlEsc(b) + '</a:t></a:r></a:p>').join('');
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+            + '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="274638"/><a:ext cx="10972800" cy="228600"/></a:xfrm></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>' + xmlEsc(s.heading) + '</a:t></a:r></a:p></p:txBody></p:sp>'
+            + '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Content"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="1600200"/><a:ext cx="10972800" cy="4525963"/></a:xfrm></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>' + paras + '</p:txBody></p:sp>'
+            + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+    };
+    const NS = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+    const presSlides = slides.map((_, i) => '<p:sldId id="' + (256 + i) + '" r:id="rId' + (i + 2) + '"/>').join('');
+    const presRels = '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>'
+        + slides.map((_, i) => '<Relationship Id="rId' + (i + 2) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide' + (i + 1) + '.xml"/>').join('');
+    const entries = [
+        { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' + slides.map((_, i) => '<Override PartName="/ppt/slides/slide' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>').join('') + '</Types>' },
+        { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>' },
+        { name: 'ppt/presentation.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation xmlns:p="' + NS + '" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>' + presSlides + '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000" type="screen16x9"/></p:presentation>' },
+        { name: 'ppt/_rels/presentation.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + presRels + '</Relationships>' },
+        { name: 'ppt/slideMasters/slideMaster1.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster xmlns:p="' + NS + '" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>' },
+        { name: 'ppt/slideMasters/_rels/slideMaster1.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>' },
+        { name: 'ppt/slideLayouts/slideLayout1.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout xmlns:p="' + NS + '" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>' },
+        { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>' },
+        { name: 'ppt/theme/theme1.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Blubrands"><a:themeElements><a:clrScheme name="Blubrands"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F2A44"/></a:dk2><a:lt2><a:srgbClr val="EEEFF3"/></a:lt2><a:accent1><a:srgbClr val="2A12CF"/></a:accent1><a:accent2><a:srgbClr val="3D2BD6"/></a:accent2><a:accent3><a:srgbClr val="38BDF8"/></a:accent3><a:accent4><a:srgbClr val="22C55E"/></a:accent4><a:accent5><a:srgbClr val="F59E0B"/></a:accent5><a:accent6><a:srgbClr val="EF4444"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Blubrands"><a:majorFont><a:latin typeface="Calibri"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme><a:fmtScheme name="Blubrands"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>' }
+    ];
+    slides.forEach((s, i) => {
+        entries.push({ name: 'ppt/slides/slide' + (i + 1) + '.xml', data: slideXml(s) });
+        entries.push({ name: 'ppt/slides/_rels/slide' + (i + 1) + '.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/></Relationships>' });
+    });
+    return buildStoreZip(entries);
+}
+function genExtMime(kind) {
+    switch (kind) {
+        case 'document': return ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        case 'pdf': return ['pdf', 'application/pdf'];
+        case 'spreadsheet': return ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+        case 'presentation': return ['pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+        case 'zip': return ['zip', 'application/zip'];
+        case 'html': return ['html', 'text/html'];
+        case 'diagram': case 'chart': return ['svg', 'image/svg+xml'];
+        default: return ['txt', 'text/plain'];
+    }
+}
+function artifactView(a) {
+    return { id: a.id, filename: a.filename, type: a.kind || a.format, format: a.format, mime: a.mime, size: a.size, validation: 'passed', download_url: '/api/artifacts/' + a.id + '/download' };
+}
+
+/* ---------- file text extraction (attached documents) ---------- */
+function xmlToTextXml(xml) {
+    return String(xml || '')
+        .replace(/<\/w:p>/gi, '\n').replace(/<\/a:p>/gi, '\n').replace(/<w:tab[^>]*>/gi, '\t')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+        .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCharCode(Number(n)); } catch (e) { return ''; } })
+        .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+}
+function pdfTextFromBuf(buf) {
+    const all = buf.toString('latin1');
+    const streams = all.match(/stream\r?\n([\s\S]*?)\r?\nendstream/g) || [];
+    const unesc = (s) => s.replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\t/g, '\t').replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\\/g, '\\');
+    let text = '';
+    for (const chunk of streams) {
+        const body = chunk.replace(/^stream\r?\n/, '').replace(/\r?\nendstream$/, '');
+        let decoded = null;
+        try { decoded = zlib.inflateSync(Buffer.from(body, 'latin1')).toString('latin1'); } catch (e) { decoded = body; }
+        const parts = [];
+        const re = /\((?:\\.|[^()\\])*\)\s*(?:Tj|'|")|\[(?:[^\[\]]|\([^()]*\))*\]\s*TJ/g;
+        let m;
+        while ((m = re.exec(decoded)) !== null) {
+            const seg = m[0];
+            const lits = seg.match(/\((?:\\.|[^()\\])*\)/g) || [];
+            for (const lit of lits) parts.push(unesc(lit.slice(1, -1)));
+        }
+        if (parts.length) text += parts.join(' ') + '\n';
+        if (text.length > 16000) break;
+    }
+    return text.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 16000);
+}
+function extractUploaded(filename, buf) {
+    const ext = (String(filename || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (ext === 'docx') {
+        const entries = unzipEntries(buf);
+        const xml = entries.get('word/document.xml');
+        if (!xml) throw new Error('That DOCX has no readable document content.');
+        return { type: 'docx', text: xmlToTextXml(xml.toString('utf8')).slice(0, 16000) };
+    }
+    if (ext === 'pptx') {
+        const entries = unzipEntries(buf);
+        const names = [...entries.keys()].filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort();
+        const text = names.map(n => xmlToTextXml(entries.get(n).toString('utf8'))).join('\n').slice(0, 16000);
+        return { type: 'pptx', slides: names.length, text };
+    }
+    if (ext === 'xlsx' || ext === 'xls') {
+        const entries = unzipEntries(buf);
+        let shared = [];
+        const ss = entries.get('xl/sharedStrings.xml');
+        if (ss) shared = [...ss.toString('utf8').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => xmlToTextXml(m[1]));
+        const sheetNames = [...entries.keys()].filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort();
+        const sheets = sheetNames.map((n, idx) => {
+            const xml = entries.get(n).toString('utf8');
+            const lines = [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].slice(0, 200).map(rm => {
+                const vals = [...rm[1].matchAll(/<c[^>]*?(?:\st="(\w+)")?[^>]*>(?:<is>([\s\S]*?)<\/is>|<v>([\s\S]*?)<\/v>)?<\/c>/g)].map(cm => {
+                    if (cm[2] != null) return xmlToTextXml(cm[2]);
+                    if (cm[3] != null) { const v = String(cm[3]).trim(); return cm[1] === 's' ? (shared[Number(v)] || '') : v; }
+                    return '';
+                });
+                return vals.join(' | ');
+            });
+            return { name: 'Sheet' + (idx + 1), text: lines.join('\n').slice(0, 6000) };
+        });
+        return { type: ext, sheets, text: sheets.map(s => `Sheet "${s.name}":\n${s.text}`).join('\n\n').slice(0, 16000) };
+    }
+    if (ext === 'zip') {
+        const entries = unzipEntries(buf);
+        const textExts = /\.(txt|md|csv|json|html?|svg|sql|js|ts|py|css|xml)$/i;
+        let text = '';
+        for (const [name, data] of entries) {
+            if (textExts.test(name) && data.length <= 512 * 1024) text += '\n--- ' + name + ' ---\n' + data.toString('utf8').slice(0, 8000);
+            if (text.length > 16000) break;
+        }
+        if (!text.trim()) throw new Error('No readable text files inside that ZIP.');
+        return { type: 'zip', text: text.slice(0, 16000) };
+    }
+    if (ext === 'pdf') return { type: 'pdf', text: pdfTextFromBuf(buf) };
+    if (['txt', 'md', 'csv', 'json', 'html', 'htm', 'svg', 'sql', 'js', 'ts', 'py', 'css', 'xml'].includes(ext)) {
+        let text = buf.toString('utf8');
+        if (ext === 'html' || ext === 'htm') text = xmlToTextXml(text);
+        return { type: ext, text: text.slice(0, 16000) };
+    }
+    throw Object.assign(new Error('Unsupported file type "' + (ext || 'unknown') + '". Supported: pdf, docx, xlsx, pptx, zip, csv, txt, md, html and code/text files.'), { unsupported: true });
+}
+
+/* ---------- site fetch + web search ---------- */
+function assertPublicHttpUrl(u) {
+    if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Only http(s) URLs can be fetched.');
+    if (u.username || u.password) throw new Error('URLs with embedded credentials are not allowed.');
+    const h = u.hostname.toLowerCase();
+    if (h === 'localhost' || h.endsWith('.local') || h === '::1' || h === '[::1]') throw new Error('Local addresses cannot be fetched.');
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(h)) {
+        const [a, b] = h.split('.').map(Number);
+        if (a === 127 || a === 10 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) throw new Error('Private IP addresses cannot be fetched.');
+    }
+    return u;
+}
+function htmlToText(html) {
+    let s = String(html || '');
+    const title = ((s.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    s = s
+        .replace(/<(script|style|noscript|svg|head)[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<!--[\sS]*?-->/g, ' ')
+        .replace(/<\/(p|div|li|h[1-6]|tr|section|article|header|footer)>/gi, '\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, n) => { try { return String.fromCharCode(Number(n)); } catch (e) { return ''; } })
+        .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    return { title, text: s };
+}
+const SEARCH_TRUSTED_HOSTS = ['wikipedia.org', 'bbc.com', 'reuters.com', 'apnews.com', 'theguardian.com', 'herald.co.zw', 'newsday.co.zw', 'chronicle.co.zw', 'techzim.co.zw', 'zimlive.com', 'itweb.co.za', 'techcentral.co.za'];
+function decodeSearchEntities(s) {
+    return String(s || '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, n) => { try { return String.fromCharCode(Number(n)); } catch (e) { return ''; } });
+}
+function searchTrust(urlStr) {
+    let host = '';
+    try { host = new URL(urlStr).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return false; }
+    if (host.endsWith('.gov.zw') || host.endsWith('.gov') || host.includes('.gov.')) return true;
+    return SEARCH_TRUSTED_HOSTS.some(d => host === d || host.endsWith('.' + d));
+}
+
+/* ---------- connectors + knowledge helpers ---------- */
+const CONNECTOR_CATALOG = [
+    { id: 'figma', name: 'Figma', icon: 'color-palette', env: 'FIGMA' },
+    { id: 'canva', name: 'Canva', icon: 'brush', env: 'CANVA' },
+    { id: 'google-drive', name: 'Google Drive', icon: 'logo-google', env: 'GOOGLE' },
+    { id: 'github', name: 'GitHub', icon: 'logo-github', env: 'GITHUB' },
+    { id: 'notion', name: 'Notion', icon: 'document-text', env: 'NOTION' },
+    { id: 'slack', name: 'Slack', icon: 'chatbubbles', env: 'SLACK' },
+    { id: 'microsoft', name: 'Microsoft 365', icon: 'logo-microsoft', env: 'MICROSOFT' },
+    { id: 'linear', name: 'Linear', icon: 'git-branch', env: 'LINEAR' },
+    { id: 'dropbox', name: 'Dropbox', icon: 'cloud', env: 'DROPBOX' },
+    { id: 'asana', name: 'Asana', icon: 'checkmark-done', env: 'ASANA' }
+];
+const connectorConfigured = (c) => !!(process.env[c.env + '_CLIENT_ID'] && process.env[c.env + '_CLIENT_SECRET'] && process.env.PUBLIC_BASE_URL && /^[0-9a-f]{64}$/i.test(process.env.CONNECTOR_ENCRYPTION_KEY || ''));
+function encryptSecret(obj) {
+    const key = Buffer.from(process.env.CONNECTOR_ENCRYPTION_KEY, 'hex');
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const enc = Buffer.concat([cipher.update(JSON.stringify(obj), 'utf8'), cipher.final()]);
+    return [iv.toString('hex'), cipher.getAuthTag().toString('hex'), enc.toString('hex')].join(':');
+}
+const KNOWLEDGE_STOPWORDS = new Set('the a an and or of to in is it its this that these those i you he she we they my your his her our their me him them us be are was were been being have has had do does did will would shall should can could may might must not no yes if then else when while at by for with about as into through after over between out against during without before under around among please tell give make know think want like just really very so such than too also'.split(' '));
+const normalizeKnowledgeText = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
+const knowledgeTokens = (n) => String(n || '').split(' ').filter(w => w.length > 2 && !KNOWLEDGE_STOPWORDS.has(w));
+const knowledgeTopicKey = (n) => [...new Set(knowledgeTokens(n))].slice(0, 4).join('-');
+function knowledgeView(it, viewerEmail) {
+    return {
+        id: it.id, scope: it.scope, category: it.category,
+        text: it.originalText || it.text || '', topic: it.topicKey || '',
+        verificationStatus: it.verification_status || 'unverified',
+        useCount: it.useCount || 0, createdAt: it.createdAt || it.created_at || null,
+        mine: it.userId === viewerEmail
+    };
+}
+
 /* ================= API routes ================= */
 async function handleApi(req, res, url) {
     const route = url.pathname;
@@ -569,14 +1402,15 @@ async function handleApi(req, res, url) {
             name: String(b.name || email.split('@')[0]).slice(0, 60),
             salt,
             hash: hashPassword(pass, salt),
-            plan: 'starter',
+            hashKind: 'scrypt',
+            plan: 'free',
             createdAt: Date.now()
         };
         db.users[email] = user;
         const token = createSession(email);
         saveDb();
         console.log('[auth] registered', email);
-        return json(res, 201, { token, user: publicUser(user) });
+        return json(res, 201, { token, user: publicUser(user), usage: usageSnapshot(user) });
     }
 
     if (route === '/api/auth/login' && method === 'POST') {
@@ -585,19 +1419,22 @@ async function handleApi(req, res, url) {
         const pass = String(b.password || '');
         const user = db.users[email];
         if (!user) return json(res, 401, { error: 'No account found for that email.' });
-        const given = Buffer.from(hashPassword(pass, user.salt), 'hex');
-        const stored = Buffer.from(user.hash, 'hex');
-        if (given.length !== stored.length || !crypto.timingSafeEqual(given, stored)) {
+        const given = Buffer.from(hashPassword(pass, user.salt || ''), 'hex');
+        const stored = Buffer.from(user.hash || '', 'hex');
+        const scryptOk = given.length === stored.length && given.length > 0 && crypto.timingSafeEqual(given, stored);
+        const pw = verifyPassword(user, pass);
+        if (pw === 'unavailable') return json(res, 503, { error: 'Password verification is unavailable on this server. Contact support.' });
+        if (!pw && !scryptOk) {
             return json(res, 401, { error: 'Incorrect password — try again.' });
         }
         const token = createSession(email);
         console.log('[auth] login', email);
-        return json(res, 200, { token, user: publicUser(user) });
+        return json(res, 200, { token, user: publicUser(user), usage: usageSnapshot(user) });
     }
 
     if (route === '/api/auth/logout' && method === 'POST') {
         const tok = req.headers['x-auth-token'];
-        if (tok && db.sessions[tok]) { delete db.sessions[tok]; saveDb(); }
+        if (tok && db.sessions[sha256hex(tok)]) { delete db.sessions[sha256hex(tok)]; saveDb(); }
         return json(res, 200, { ok: true });
     }
 
@@ -614,222 +1451,846 @@ async function handleApi(req, res, url) {
         return json(res, 200, usageSnapshot(user));
     }
 
-    /* ---- database connections (v0-style: connect → introspect → generate with real queries) ---- */
-    if (route === '/api/db/connect' && method === 'POST') {
-        const user = getUser(req);
-        if (!user) return json(res, 401, { error: 'Sign in to connect a database.' }, { 'X-Auth-Required': '1' });
-        const b = parseJson(await readBody(req));
-        const provider = b.provider === 'custom' || b.provider === 'manual' ? b.provider : 'supabase';
-        const dbUrl = String(b.url || '').trim().replace(/\/+$/, '');
-        const key = String(b.key || '').trim();
-        const name = String(b.name || '').trim().slice(0, 60);
-        const manual = String(b.schema || '').slice(0, 8000);
-        if (provider === 'manual' && !manual) return json(res, 400, { error: 'Paste your schema so the AI can use it.' });
-        if (provider !== 'manual' && !/^https?:\/\/.+/.test(dbUrl)) return json(res, 400, { error: 'Enter a valid project URL (https://…).' });
-
-        let schema = [], note = '';
-        if (provider !== 'manual') {
-            try {
-                const r = await fetch(dbUrl + '/rest/v1/', {
-                    headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/openapi+json' },
-                    signal: AbortSignal.timeout(10000)
-                });
-                if (!r.ok) return json(res, 502, { error: 'Database replied ' + r.status + ' — check the URL and anon key.' });
-                const spec = await r.json();
-                const defs = spec.definitions || (spec.components && spec.components.schemas) || {};
-                schema = Object.keys(defs)
-                    .filter(t => !/^rpc_/.test(t))
-                    .map(t => {
-                        const props = (defs[t] && defs[t].properties) || {};
-                        return {
-                            table: t,
-                            columns: Object.keys(props).slice(0, 40).map(c => ({ name: c, type: (props[c] && props[c].type) || 'text' }))
-                        };
-                    })
-                    .filter(t => t.columns.length);
-                if (!schema.length) note = 'Connected, but no tables are exposed yet — enable RLS policies or paste the schema manually.';
-            } catch (e) {
-                return json(res, 502, { error: 'Could not reach that database: ' + (e.message || 'network error') });
-            }
-        }
-        user.db = {
-            provider,
-            name: name || (provider === 'supabase' ? 'Supabase' : provider === 'custom' ? 'REST database' : 'Manual schema'),
-            url: dbUrl, key, schema, manual, note, connectedAt: Date.now()
-        };
-        saveDb();
-        console.log('[db]', user.email, 'connected', provider, '·', schema.length, 'tables');
-        return json(res, 200, { ok: true, db: user.db });
-    }
-
-    if (route === '/api/db' && method === 'GET') {
-        const user = getUser(req);
-        if (!user) return json(res, 401, { error: 'Not signed in.' });
-        return json(res, 200, { db: user.db || null });
-    }
-
-    if (route === '/api/db/disconnect' && method === 'POST') {
-        const user = getUser(req);
-        if (!user) return json(res, 401, { error: 'Not signed in.' });
-        delete user.db;
-        saveDb();
-        console.log('[db]', user.email, 'disconnected');
-        return json(res, 200, { ok: true });
-    }
-
     /* ---- AI proxy (GET = quick checks like /v1/models, POST = generation) ---- */
     if (route === '/api/ai' && (method === 'GET' || method === 'POST')) {
         return proxyAi(req, res, url);
     }
 
-    /* ---- Paynow checkout start (secret/hash remain server-side) ---- */
+    /* ---- Paynow checkout (canonical) — legacy website routes kept as
+       compatible shims over the same orders/plans/methods ---- */
     if (route === '/api/billing/start' && method === 'POST') {
-        const user = getUser(req);
-        if (!user) return json(res, 401, { error: 'Sign in before checkout.' }, { 'X-Auth-Required': '1' });
-        const isLocalUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(PAYNOW.returnUrl);
-        if (!PAYNOW.id || !PAYNOW.key || (!/^https:\/\//i.test(PAYNOW.returnUrl) && !isLocalUrl)) return json(res, 503, { error: 'Paynow checkout is not configured yet. Set the server-only Paynow integration ID, key, and public HTTPS return URL before enabling Paid access.' });
+        const user = mustAuth(req, res); if (!user) return;
         const b = parseJson(await readBody(req));
-        const plan = String(b.plan || '');
-        if (!BILLING_PLANS[plan]) return json(res, 400, { error: 'Choose a valid paid plan.' });
-        const email = String(b.email || user.email).trim();
-        const phone = String(b.phone || '').trim();
-        const method = ['ecocash', 'zipit', 'onewallet'].includes(String(b.method || '').toLowerCase()) ? String(b.method).toLowerCase() : 'ecocash';
-        if (!isEmail(email) || phone.replace(/\D/g, '').length < 9) return json(res, 400, { error: 'Enter a valid payment email and phone number.' });
-        const amount = BILLING_PLANS[plan];
-        const reference = 'BB' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(4).toString('hex').toUpperCase();
-        const fields = [
-            ['id', PAYNOW.id], ['reference', reference], ['amount', amount.toFixed(2)],
-            ['return_url', PAYNOW.returnUrl]
-        ];
-        if (PAYNOW.resultUrl) fields.push(['result_url', PAYNOW.resultUrl]);
-        if (PAYNOW.statusUrl) fields.push(['status_url', PAYNOW.statusUrl]);
-        fields.push(['currency', 'USD'], ['type', 'WEB'], ['email', email], ['phone', phone], ['method', method]);
-        const hash = crypto.createHash('sha512').update(fields.map(f => f[1]).join('') + PAYNOW.key, 'utf8').digest('hex').toUpperCase();
-        const payFields = Object.fromEntries(fields); payFields.hash = hash;
-        db.payments.unshift({ userId: user.id, reference, paynowRef: '', plan, amount, method, status: 'PENDING', at: Date.now(), expiresAt: Date.now() + 2 * 864e5 });
-        if (db.payments.length > 200) db.payments.length = 200;
-        saveDb();
-        return json(res, 200, { endpoint: PAYNOW.endpoint, fields: payFields, reference, plan, amount, method });
+        const email = String(b.email || user.email || '').trim();
+        if (!isEmail(email)) return json(res, 400, { error: 'Enter a valid email for your receipt.' });
+        const out = await paynowInitiateCore(user, { plan: b.plan, method: b.method, phone: b.phone, email });
+        return json(res, out.code, out.body);
     }
 
-    /* ---- Activate/renew only after a real, signed Paynow success return ---- */
     if (route === '/api/billing/confirm' && method === 'POST') {
-        const user = getUser(req);
-        if (!user) return json(res, 401, { error: 'Sign in to activate a plan.' }, { 'X-Auth-Required': '1' });
-        if (!PAYNOW.id || !PAYNOW.key) return json(res, 503, { error: 'Paynow verification is not configured. Paid access stays locked.' });
+        const user = mustAuth(req, res); if (!user) return;
         const b = parseJson(await readBody(req));
-        const reference = String(b.reference || '').slice(0, 80);
-        const payment = db.payments.find(p => p.reference === reference && p.userId === user.id);
-        if (!payment || payment.expiresAt < Date.now()) return json(res, 404, { error: 'No active checkout found for this account.' });
-        if (payment.status === 'PAID' && payment.confirmedAt) return json(res, 200, { ok: true, paid: true, plan: planOf(user), paidUntil: user.paidUntil });
-        const status = String(b.status || '').toUpperCase();
-        if (status !== 'SUCCESS' && status !== 'PAID') {
-            payment.status = status || 'UNKNOWN'; saveDb();
-            return json(res, 200, { ok: true, paid: false, plan: planOf(user), status });
+        const reference = String(b.reference || '').slice(0, 120);
+        const order = db.payments.find(p => p.reference === reference && p.email === user.email);
+        if (!order) return json(res, 404, { error: 'No active checkout found for this account.' });
+        if (order.applied) return json(res, 200, { ok: true, paid: true, plan: planOf(user), planExpiresAt: planExpiryMs(user) ? new Date(planExpiryMs(user)).toISOString() : null, paidUntil: planExpiryMs(user) });
+        if (order.pollurl) {
+            try { const m = await paynowPoll(order.pollurl); settlePaynowOrder(order.reference, m.status, m.paynowreference, m.amount); }
+            catch (e) { console.error('[billing confirm poll]', order.reference, e.message); }
         }
-        const id = String(b.id || '');
-        const paynowRef = String(b.paynowRef || b.paynowreference || '');
-        const amount = String(b.amount || '');
-        const pollurl = String(b.pollurl || '');
-        if (id !== PAYNOW.id || Number(amount).toFixed(2) !== Number(payment.amount).toFixed(2)) return json(res, 403, { error: 'Paynow details do not match this checkout.' });
-        const candidates = [
-            [status, id, reference, paynowRef, amount, pollurl],
-            [reference, paynowRef, amount, status, pollurl]
-        ];
-        const supplied = Buffer.from(String(b.hash || '').toUpperCase());
-        let verified = false;
-        for (const parts of candidates) {
-            const expected = Buffer.from(crypto.createHash('sha512').update(parts.join('') + PAYNOW.key, 'utf8').digest('hex').toUpperCase());
-            if (supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected)) { verified = true; break; }
-        }
-        if (!verified) return json(res, 403, { error: 'Paynow confirmation signature is invalid. No plan was activated.' });
-        const now = Date.now();
-        user.plan = 'paid'; user.paidUntil = Math.max(now, Number(user.paidUntil) || 0) + PAID_TERM_MS;
-        payment.status = 'PAID'; payment.paynowRef = paynowRef; payment.confirmedAt = now; payment.paidUntil = user.paidUntil;
-        saveDb();
-        console.log('[billing] verified payment', reference, user.email, payment.plan, 'until', new Date(user.paidUntil).toISOString());
-        return json(res, 200, { ok: true, paid: true, plan: planOf(user), paidUntil: user.paidUntil });
+        const fresh = db.payments.find(p => p.reference === reference);
+        return json(res, 200, { ok: true, paid: !!fresh.applied, plan: planOf(user), planExpiresAt: planExpiryMs(user) ? new Date(planExpiryMs(user)).toISOString() : null, paidUntil: planExpiryMs(user), status: fresh.status });
     }
 
-    /* ---- Paynow return_url handler: receives Paynow's POST with payment status ---- */
+    /* ---- legacy root Paynow return (signed POST -> poll + settle) ---- */
     if (route === '/api/paynow/return' && method === 'POST') {
-        const body = await readBody(req);
-        console.log('[paynow] return POST body:', body.toString('utf8'));
-        const params = new URLSearchParams(body.toString('utf8'));
-        const status = (params.get('status') || '').toUpperCase();
-        const reference = (params.get('reference') || '').slice(0, 80);
-        const id = params.get('id') || '';
-        const paynowRef = params.get('paynowreference') || params.get('paynowRef') || '';
-        const amount = params.get('amount') || '';
-        const pollurl = params.get('pollurl') || '';
-        const hash = (params.get('hash') || '').toUpperCase();
-        console.log('[paynow] parsed status:', status, 'reference:', reference, 'id:', id);
-        console.log('[paynow] all params:', Object.fromEntries(params.entries()));
+        const text = (await readBody(req)).toString('utf8');
+        const pairs = parsePaynowPairs(text);
+        if (!paynowReady() || !paynowHashValid(pairs)) return json(res, 403, { error: 'Paynow confirmation signature is invalid. No plan was activated.' });
+        const m = Object.fromEntries(pairs);
+        const order = db.payments.find(p => p.reference === String(m.reference || ''));
+        if (!order) return json(res, 404, { error: 'Payment not found.' });
+        try {
+            const confirmed = await paynowPoll(order.pollurl || m.pollurl);
+            settlePaynowOrder(order.reference, confirmed.status, confirmed.paynowreference, confirmed.amount);
+        } catch (e) { return json(res, 502, { error: 'Could not confirm with Paynow yet.' }); }
+        const fresh = db.payments.find(p => p.reference === order.reference);
+        const owner = db.users[fresh.email];
+        return json(res, 200, { ok: true, paid: !!fresh.applied, plan: owner ? planOf(owner) : canonicalPlanId(fresh.plan), paidUntil: owner ? planExpiryMs(owner) : null, redirect: '/index.html' });
+    }
 
-        if (!PAYNOW.id || !PAYNOW.key) {
-            return json(res, 503, { error: 'Paynow verification is not configured.' });
+
+    /* ================= canonical routes: plans / payments / sync / generation ================= */
+    const reserveChatOrReply = (user) => {
+        if (!OPENAI_KEY && !polliEnvKeys().length) { json(res, 503, { error: 'AI provider is not configured. Add OPENAI_API_KEY to .env and restart the server.' }); return false; }
+        if (spendBlocked()) { json(res, 503, { error: 'AI requests are temporarily paused by administrator spending controls.' }); return false; }
+        const plan = planOf(user); const lim = PLAN_LIMITS[plan];
+        const mt = userMonthTokens(user.email);
+        if (mt.inputTokens >= lim.monthlyInputTokens || mt.outputTokens >= lim.monthlyOutputTokens) {
+            json(res, 429, { success: false, error: 'Monthly token allowance reached. Upgrade your plan.', planLabel: PLAN_LABELS[plan] }, { 'X-Usage-Limit': '1' }); return false;
         }
+        const used = usageOf(user.id, 'chat');
+        if (used >= lim.chat) { json(res, 429, { success: false, error: 'Daily limit reached. Upgrade your plan for more generations.', limit: lim.chat, planLabel: PLAN_LABELS[plan], plan }, { 'X-Usage-Limit': '1', 'X-Usage-Plan': plan }); return false; }
+        bumpUsage(user.id, 'chat');
+        return true;
+    };
 
-        if (!reference) {
-            return json(res, 400, { error: 'Payment reference missing. Payment may have been cancelled or failed.', redirect: '/index.html' });
+    /* ---- plans catalog (same for every client) ---- */
+    if (route === '/api/plans' && method === 'GET') {
+        return json(res, 200, {
+            plans: PLAN_CATALOG.map(pl => Object.assign({}, pl, { limits: PLAN_LIMITS[pl.id] })),
+            paynowConfigured: paynowReady(),
+            planDays: 30,
+            methods: PAYMENT_METHODS.slice()
+        });
+    }
+
+    /* ---- Paynow: initiate / status / history / webhook / return ---- */
+    if (route === '/api/payments/paynow/initiate' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const out = await paynowInitiateCore(user, { plan: b.plan, method: b.method, phone: b.phone, email: user.email });
+        return json(res, out.code, out.body);
+    }
+    if (route.indexOf('/api/payments/paynow/status/') === 0 && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const reference = decodeURIComponent(route.slice('/api/payments/paynow/status/'.length)).slice(0, 120);
+        const order = db.payments.find(x => x.reference === reference && x.email === user.email);
+        if (!order) return json(res, 404, { error: 'Payment order not found.' });
+        if (!order.applied && paynowOrderState(order) === 'pending' && order.pollurl && Date.now() - Number(order.lastPolledAt || 0) > 3500) {
+            order.lastPolledAt = Date.now(); saveDb();
+            try { const m = await paynowPoll(order.pollurl); settlePaynowOrder(order.reference, m.status, m.paynowreference, m.amount); }
+            catch (e) { console.error('[paynow poll]', order.reference, e.message); }
         }
+        const fresh = db.payments.find(x => x.reference === reference);
+        const freshUser = db.users[user.email];
+        return json(res, 200, {
+            reference: fresh.reference, status: fresh.applied ? 'paid' : fresh.status, state: paynowOrderState(fresh),
+            paid: !!fresh.applied, plan: canonicalPlanId(fresh.plan), planLabel: PLAN_LABELS[canonicalPlanId(fresh.plan)] || canonicalPlanId(fresh.plan),
+            amountUsd: Number(fresh.amount != null ? fresh.amount : fresh.amountUsd),
+            user: publicUser(freshUser), usage: usageSnapshot(freshUser)
+        });
+    }
+    if (route === '/api/payments/history' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const history = db.payments.filter(x => x.email === user.email).slice(0, 50).map(paymentView);
+        return json(res, 200, { history });
+    }
+    if (route === '/api/payments/paynow/webhook' && method === 'POST') {
+        const text = (await readBody(req)).toString('utf8');
+        const pairs = parsePaynowPairs(text);
+        if (!paynowReady() || !paynowHashValid(pairs)) { res.writeHead(401, { 'Content-Type': 'text/plain' }); return res.end('Invalid hash'); }
+        const m = Object.fromEntries(pairs);
+        const order = db.payments.find(x => x.reference === String(m.reference || ''));
+        if (!order) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Order not found'); }
+        try {
+            const confirmed = await paynowPoll(order.pollurl || m.pollurl);
+            settlePaynowOrder(order.reference, confirmed.status, confirmed.paynowreference, confirmed.amount);
+        } catch (e) { console.error('[paynow webhook]', order.reference, e.message); res.writeHead(502, { 'Content-Type': 'text/plain' }); return res.end('Retry'); }
+        res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('OK');
+    }
+    if (route === '/api/payments/paynow/return' && method === 'GET') {
+        const ref = escHtml(String(url.searchParams.get('ref') || '').slice(0, 80));
+        const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blubrands payment</title></head>'
+            + '<body style="margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px">'
+            + '<div><h1 style="font-size:22px;margin:0 0 12px">Thanks — we\'re confirming your payment</h1>'
+            + '<p style="color:#bbb;line-height:1.5;margin:0 0 24px">Go back to the Blubrands app. Your plan switches on as soon as Paynow confirms the payment, usually within a minute.</p>'
+            + '<a href="sixminds://paynow-return?ref=' + ref + '" style="display:inline-block;background:#fff;color:#000;border-radius:999px;padding:14px 26px;font-weight:700;text-decoration:none;margin-right:8px">Open SixMinds app</a>'
+            + '<a href="/" style="display:inline-block;background:#2a12cf;color:#fff;border-radius:999px;padding:14px 26px;font-weight:700;text-decoration:none">Back to Blubrands Ai</a></div></body></html>';
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(html);
+    }
 
-        const payment = db.payments.find(p => p.reference === reference);
-        if (!payment) {
-            return json(res, 404, { error: 'Payment not found.' });
+    /* ---- conversations (synced per account; desktop + mobile shapes are
+       stored with mirrored role/text/images fields by each client) ---- */
+    if (route === '/api/conversations' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const conversations = Object.values(db.conversations[user.email] || {})
+            .sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+        return json(res, 200, { conversations });
+    }
+    if (route === '/api/conversations' && method === 'DELETE') {
+        const user = mustAuth(req, res); if (!user) return;
+        db.conversations[user.email] = {}; saveDb();
+        return json(res, 200, { ok: true });
+    }
+    if (route.indexOf('/api/conversations/') === 0 && (method === 'PUT' || method === 'DELETE')) {
+        const user = mustAuth(req, res); if (!user) return;
+        const id = decodeURIComponent(route.slice('/api/conversations/'.length)).slice(0, 120);
+        if (!id) return json(res, 400, { error: 'Conversation id is required.' });
+        const store = db.conversations[user.email] = db.conversations[user.email] || {};
+        if (method === 'DELETE') { delete store[id]; saveDb(); return json(res, 200, { ok: true }); }
+        const b = parseJson(await readBody(req, 20 * 1024 * 1024));
+        const existing = store[id];
+        const messages = (Array.isArray(b.messages) ? b.messages.slice(-200) : []);
+        const messagesJson = JSON.stringify(messages);
+        if (Buffer.byteLength(messagesJson, 'utf8') > 8 * 1024 * 1024) return json(res, 413, { error: 'That conversation is too large to sync (max 8 MB).' });
+        const stats = storageStats(user);
+        if (!existing && stats.usedBytes + Buffer.byteLength(messagesJson, 'utf8') > stats.limitBytes) {
+            return json(res, 413, { error: 'Storage limit reached (' + stats.limitGb + ' GB). Upgrade for more storage.', storageLimit: true, storage: stats });
         }
-
-        if (payment.status === 'PAID' && payment.confirmedAt) {
-            const user = db.users[payment.userId];
-            if (user) {
-                return json(res, 200, { ok: true, paid: true, plan: planOf(user), paidUntil: user.paidUntil, redirect: '/index.html' });
-            }
-        }
-
-        if (status !== 'SUCCESS' && status !== 'PAID') {
-            payment.status = status || 'UNKNOWN';
-            saveDb();
-            return json(res, 200, { ok: true, paid: false, status, redirect: '/index.html' });
-        }
-
-        if (id !== PAYNOW.id || Number(amount).toFixed(2) !== Number(payment.amount).toFixed(2)) {
-            return json(res, 403, { error: 'Paynow details do not match this checkout.' });
-        }
-
-        const candidates = [
-            [status, id, reference, paynowRef, amount, pollurl],
-            [reference, paynowRef, amount, status, pollurl]
-        ];
-        const supplied = Buffer.from(hash);
-        let verified = false;
-        for (const parts of candidates) {
-            const expected = Buffer.from(crypto.createHash('sha512').update(parts.join('') + PAYNOW.key, 'utf8').digest('hex').toUpperCase());
-            if (supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected)) {
-                verified = true;
-                break;
-            }
-        }
-
-        if (!verified) {
-            return json(res, 403, { error: 'Paynow confirmation signature is invalid. No plan was activated.' });
-        }
-
-        const user = Object.values(db.users).find(u => u.id === payment.userId);
-        if (!user) {
-            return json(res, 404, { error: 'User not found.' });
-        }
-
         const now = Date.now();
-        user.plan = 'paid';
-        user.paidUntil = Math.max(now, Number(user.paidUntil) || 0) + PAID_TERM_MS;
-        payment.status = 'PAID';
-        payment.paynowRef = paynowRef;
-        payment.confirmedAt = now;
-        payment.paidUntil = user.paidUntil;
+        store[id] = {
+            id, title: String(b.title || 'New session').trim().slice(0, 140) || 'New session', messages,
+            pinned: !!b.pinned, archived: !!b.archived,
+            createdAt: Number(b.createdAt) || (existing && existing.createdAt) || now,
+            updatedAt: Number(b.updatedAt) || now
+        };
         saveDb();
+        return json(res, 200, { ok: true, id, pinned: !!b.pinned, archived: !!b.archived, updatedAt: store[id].updatedAt });
+    }
 
-        console.log('[billing] verified payment via return_url', reference, user.email, payment.plan, 'until', new Date(user.paidUntil).toISOString());
-        return json(res, 200, { ok: true, paid: true, plan: planOf(user), paidUntil: user.paidUntil, redirect: '/index.html' });
+    /* ---- notebooks ---- */
+    const notebookView = (n) => ({ id: n.id, title: n.title, template: n.template || 'organise', instructions: n.instructions || '', sources: n.sources || [], pinned: !!n.pinned, createdAt: n.createdAt || null });
+    if (route === '/api/notebooks' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const notebooks = Object.values(db.notebooks[user.email] || {}).sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))).map(notebookView);
+        return json(res, 200, { notebooks });
+    }
+    if (route === '/api/notebooks' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const title = String(b.title || '').trim().slice(0, 80);
+        if (!title) return json(res, 400, { error: 'Notebook title is required.' });
+        const id = String(b.id || ('nb_' + crypto.randomBytes(6).toString('hex'))).slice(0, 80);
+        const store = db.notebooks[user.email] = db.notebooks[user.email] || {};
+        store[id] = {
+            id, title,
+            template: String(b.template || 'organise').slice(0, 40),
+            instructions: String(b.instructions || '').slice(0, 2000),
+            sources: Array.isArray(b.sources) ? b.sources.slice(0, 50) : [],
+            pinned: !!b.pinned, createdAt: Number(b.createdAt) || Date.now()
+        };
+        saveDb();
+        return json(res, 201, { notebook: notebookView(store[id]) });
+    }
+    if (route.indexOf('/api/notebooks/') === 0 && (method === 'PUT' || method === 'DELETE')) {
+        const user = mustAuth(req, res); if (!user) return;
+        const id = decodeURIComponent(route.slice('/api/notebooks/'.length)).slice(0, 80);
+        const store = db.notebooks[user.email] = db.notebooks[user.email] || {};
+        if (method === 'DELETE') { delete store[id]; saveDb(); return json(res, 200, { ok: true }); }
+        const existing = store[id];
+        if (!existing) return json(res, 404, { error: 'Notebook not found.' });
+        const b = parseJson(await readBody(req));
+        if (b.title !== undefined) existing.title = String(b.title).trim().slice(0, 80) || existing.title;
+        if (b.template !== undefined) existing.template = String(b.template).slice(0, 40);
+        if (b.instructions !== undefined) existing.instructions = String(b.instructions).slice(0, 2000);
+        if (Array.isArray(b.sources)) existing.sources = b.sources.slice(0, 50);
+        if (b.pinned !== undefined) existing.pinned = !!b.pinned;
+        saveDb();
+        return json(res, 200, { ok: true, notebook: notebookView(existing) });
+    }
+
+    /* ---- scheduled tasks ---- */
+    if (route === '/api/scheduled' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        return json(res, 200, { tasks: db.scheduled[user.email] || [] });
+    }
+    if (route === '/api/scheduled' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const title = String(b.title || '').trim().slice(0, 100);
+        if (!title) return json(res, 400, { error: 'Task title is required.' });
+        const task = { id: String(b.id || ('sch_' + crypto.randomBytes(6).toString('hex'))), title, prompt: String(b.prompt || title).trim().slice(0, 1000), schedule_label: String(b.scheduleLabel || b.schedule_label || 'Daily · 09:00').slice(0, 60), created_at: new Date().toISOString() };
+        db.scheduled[user.email] = db.scheduled[user.email] || [];
+        db.scheduled[user.email].unshift(task);
+        saveDb();
+        return json(res, 201, { task });
+    }
+    if (route.indexOf('/api/scheduled/') === 0 && method === 'DELETE') {
+        const user = mustAuth(req, res); if (!user) return;
+        const id = decodeURIComponent(route.slice('/api/scheduled/'.length));
+        db.scheduled[user.email] = (db.scheduled[user.email] || []).filter(x => x.id !== id);
+        saveDb();
+        return json(res, 200, { ok: true });
+    }
+
+    /* ---- preferences + storage + library + avatar ---- */
+    if (route === '/api/preferences' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        if (!db.preferences[user.email]) return json(res, 200, { preferences: null });
+        return json(res, 200, { preferences: prefView(user.email) });
+    }
+    if (route === '/api/preferences' && method === 'PUT') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const cur = Object.assign({}, PREF_DEFAULTS, db.preferences[user.email] || {});
+        const pick = (camel, snake) => (b[camel] !== undefined ? b[camel] : b[snake]);
+        const theme = pick('themePref', 'theme_pref'); if (theme !== undefined) cur.themePref = String(theme).slice(0, 40);
+        const notif = pick('notificationsEnabled', 'notifications_enabled'); if (notif !== undefined) cur.notificationsEnabled = !!notif;
+        const persona = pick('customPersona', 'custom_persona'); if (persona !== undefined) cur.customPersona = String(persona).slice(0, 2000);
+        const color = pick('avatarColor', 'avatar_color'); if (color !== undefined) cur.avatarColor = String(color).slice(0, 20);
+        const avatar = pick('avatarUri', 'avatar_uri');
+        if (avatar !== undefined) cur.avatarUri = (typeof avatar === 'string' && avatar.length <= 2800000) ? avatar : (avatar ? cur.avatarUri : null);
+        const mode = pick('defaultTaskMode', 'default_task_mode'); if (mode !== undefined) cur.defaultTaskMode = String(mode).slice(0, 20);
+        const speak = pick('autoSpeakReplies', 'auto_speak_replies'); if (speak !== undefined) cur.autoSpeakReplies = !!speak;
+        const rate = pick('speechRate', 'speech_rate'); if (rate !== undefined) cur.speechRate = Math.max(0.5, Math.min(2.0, Number(rate) || 1.0));
+        const aspect = pick('mediaAspect', 'media_aspect'); if (aspect !== undefined) cur.mediaAspect = String(aspect).slice(0, 40);
+        db.preferences[user.email] = cur;
+        saveDb();
+        return json(res, 200, { ok: true, preferences: prefView(user.email) });
+    }
+    if (route === '/api/storage' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        return json(res, 200, { storage: storageStats(user), plan: planOf(user) });
+    }
+    if (route === '/api/library' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        return json(res, 200, { items: (db.library[user.email] || []).slice(0, 200) });
+    }
+    if (route === '/api/library' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const kind = String(b.kind || 'doc');
+        if (!['doc', 'style', 'media'].includes(kind)) return json(res, 400, { error: 'Invalid library item kind.' });
+        const item = { id: 'lib_' + crypto.randomBytes(6).toString('hex'), kind, title: String(b.title || 'Untitled').trim().slice(0, 120), content: String(b.content || '').slice(0, 20000), created_at: new Date().toISOString() };
+        db.library[user.email] = db.library[user.email] || [];
+        db.library[user.email].unshift(item);
+        saveDb();
+        return json(res, 201, { item });
+    }
+    if (route.indexOf('/api/library/') === 0 && method === 'DELETE') {
+        const user = mustAuth(req, res); if (!user) return;
+        const id = decodeURIComponent(route.slice('/api/library/'.length));
+        db.library[user.email] = (db.library[user.email] || []).filter(x => x.id !== id);
+        saveDb();
+        return json(res, 200, { ok: true });
+    }
+    if (route === '/api/user/avatar' && method === 'PUT') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const raw = String(b.imageData || b.avatarData || '').trim();
+        const m = raw.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+        if (!m) return json(res, 400, { error: 'Unsupported image format. Use JPEG, PNG, or WebP.' });
+        if (raw.length > 2800000) return json(res, 413, { error: 'Avatar image is too large (max ~2 MB).' });
+        user.avatarData = raw;
+        const p = db.preferences[user.email] = Object.assign({}, PREF_DEFAULTS, db.preferences[user.email] || {});
+        p.avatarUri = raw;
+        saveDb();
+        return json(res, 200, { ok: true, avatarData: raw, user: publicUser(user) });
+    }
+    if (route === '/api/user/avatar' && method === 'DELETE') {
+        const user = mustAuth(req, res); if (!user) return;
+        user.avatarData = null;
+        if (db.preferences[user.email]) db.preferences[user.email].avatarUri = null;
+        saveDb();
+        return json(res, 200, { ok: true, avatarData: null, user: publicUser(user) });
+    }
+
+    /* ---- knowledge / feedback / eval (learning engine, simplified) ---- */
+    if (route === '/api/knowledge/learn' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const text = String(b.text || '').trim().slice(0, 1000);
+        if (text.length < 3) return json(res, 400, { error: 'Nothing to learn from that text.' });
+        const normalized = normalizeKnowledgeText(text);
+        if (db.knowledge.some(k => k.userId === user.email && k.scope === 'personal' && k.normalized === normalized)) return json(res, 200, { ok: true, deduped: true });
+        const item = { id: 'k_' + crypto.randomBytes(6).toString('hex'), userId: user.email, scope: 'personal', category: 'fact', originalText: text, normalized, topicKey: knowledgeTopicKey(normalized), verification_status: 'unverified', useCount: 0, createdAt: Date.now() };
+        db.knowledge.push(item); saveDb();
+        return json(res, 200, { ok: true, item: knowledgeView(item, user.email) });
+    }
+    if (route === '/api/knowledge' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const text = String(b.text || '').trim().slice(0, 1000);
+        if (text.length < 3) return json(res, 400, { error: 'Knowledge text is too short.' });
+        const scope = ['personal', 'shared', 'system'].includes(b.scope) ? b.scope : 'personal';
+        const normalized = normalizeKnowledgeText(text);
+        const item = { id: 'k_' + crypto.randomBytes(6).toString('hex'), userId: user.email, scope, category: String(b.category || 'fact').slice(0, 40), originalText: text, normalized, topicKey: knowledgeTopicKey(normalized), verification_status: scope === 'shared' ? 'pending_review' : 'unverified', useCount: 0, createdAt: Date.now() };
+        db.knowledge.push(item); saveDb();
+        return json(res, 201, { ok: true, item: knowledgeView(item, user.email) });
+    }
+    if (route === '/api/knowledge/relevant' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const q = normalizeKnowledgeText(url.searchParams.get('q') || '');
+        const limit = Math.min(20, Math.max(1, Number(url.searchParams.get('limit')) || 6));
+        const qtokens = new Set(knowledgeTokens(q));
+        const scored = db.knowledge
+            .filter(k => k.userId === user.email || k.scope === 'system' || (k.scope === 'shared' && k.verification_status === 'verified'))
+            .map(k => ({ k, score: knowledgeTokens(k.normalized).reduce((n, w) => n + (qtokens.has(w) ? 1 : 0), 0) }))
+            .filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, limit);
+        scored.forEach(x => { x.k.useCount = (x.k.useCount || 0) + 1; });
+        if (scored.length) saveDb();
+        return json(res, 200, { items: scored.map(x => knowledgeView(x.k, user.email)) });
+    }
+    if (route === '/api/knowledge' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const scope = url.searchParams.get('scope') || 'all';
+        const status = url.searchParams.get('status') || '';
+        let items = db.knowledge.filter(k => k.userId === user.email || k.scope === 'system' || (k.scope === 'shared' && k.verification_status === 'verified'));
+        if (scope !== 'all') items = items.filter(k => k.scope === scope);
+        if (status) items = items.filter(k => k.verification_status === status);
+        items = items.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
+        return json(res, 200, { items: items.map(k => knowledgeView(k, user.email)) });
+    }
+    if (route.indexOf('/api/knowledge/') === 0 && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const rest = route.slice('/api/knowledge/'.length);
+        const mCorrect = rest.match(/^([^/]+)\/correct$/);
+        const mVerify = rest.match(/^([^/]+)\/verify$/);
+        const b = parseJson(await readBody(req));
+        if (mCorrect) {
+            const old = db.knowledge.find(k => k.id === decodeURIComponent(mCorrect[1]));
+            if (!old || old.userId !== user.email) return json(res, 404, { error: 'Knowledge entry not found.' });
+            const text = String(b.correction || '').trim().slice(0, 1000);
+            if (text.length < 3) return json(res, 400, { error: 'Correction is too short.' });
+            old.verification_status = 'superseded';
+            const normalized = normalizeKnowledgeText(text);
+            const item = { id: 'k_' + crypto.randomBytes(6).toString('hex'), userId: user.email, scope: old.scope, category: 'correction', originalText: text, normalized, topicKey: knowledgeTopicKey(normalized), verification_status: old.scope === 'shared' ? 'pending_review' : 'unverified', useCount: 0, createdAt: Date.now() };
+            db.knowledge.push(item); saveDb();
+            return json(res, 200, { ok: true, item: knowledgeView(item, user.email) });
+        }
+        if (mVerify) {
+            const item = db.knowledge.find(k => k.id === decodeURIComponent(mVerify[1]));
+            if (!item) return json(res, 404, { error: 'Knowledge entry not found.' });
+            if (item.userId !== user.email && !isAdminFor(user)) return json(res, 403, { error: 'Only the owner or an admin can verify this entry.' });
+            item.verification_status = 'verified'; saveDb();
+            return json(res, 200, { ok: true, item: knowledgeView(item, user.email) });
+        }
+        return json(res, 404, { error: 'Unknown knowledge action.' });
+    }
+    if (route.indexOf('/api/knowledge/') === 0 && method === 'DELETE') {
+        const user = mustAuth(req, res); if (!user) return;
+        const id = decodeURIComponent(route.slice('/api/knowledge/'.length));
+        const idx = db.knowledge.findIndex(k => k.id === id && k.userId === user.email);
+        if (idx < 0) return json(res, 404, { error: 'Knowledge entry not found.' });
+        db.knowledge.splice(idx, 1); saveDb();
+        return json(res, 200, { ok: true });
+    }
+    if (route === '/api/feedback' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const ev = {
+            id: 'fb_' + crypto.randomBytes(6).toString('hex'), userId: user.email,
+            kind: String(b.kind || 'rating').slice(0, 40), rating: Number(b.rating) || 0,
+            explanation: String(b.explanation || '').slice(0, 2000),
+            conversationId: b.conversationId ? String(b.conversationId).slice(0, 120) : null,
+            messageId: b.messageId ? String(b.messageId).slice(0, 120) : null,
+            createdAt: Date.now()
+        };
+        db.feedback.push(ev);
+        const teachText = String(b.teachText || '').trim().slice(0, 1000);
+        if (teachText.length >= 3) {
+            const normalized = normalizeKnowledgeText(teachText);
+            if (!db.knowledge.some(k => k.userId === user.email && k.scope === 'personal' && k.normalized === normalized)) {
+                db.knowledge.push({ id: 'k_' + crypto.randomBytes(6).toString('hex'), userId: user.email, scope: 'personal', category: 'instruction', originalText: teachText, normalized, topicKey: knowledgeTopicKey(normalized), verification_status: 'unverified', useCount: 0, createdAt: Date.now() });
+            }
+        }
+        saveDb();
+        return json(res, 200, { ok: true });
+    }
+    if (route === '/api/eval/report' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const byScope = { personal: 0, shared: 0, system: 0 };
+        db.knowledge.forEach(k => { if (byScope[k.scope] !== undefined) byScope[k.scope]++; });
+        const fb = db.feedback;
+        const byKind = {};
+        fb.forEach(f => { byKind[f.kind] = (byKind[f.kind] || 0) + 1; });
+        const tasksByStatus = { proposed: 0, approved: 0, done: 0, rejected: 0 };
+        db.evalTasks.forEach(tk => { if (tasksByStatus[tk.status] !== undefined) tasksByStatus[tk.status]++; });
+        const weaknesses = Object.entries(byKind).filter(([, n]) => n >= 3).map(([kind, n]) => ({
+            key: kind, label: 'Repeated ' + kind + ' feedback', evidenceCount: n,
+            likelyCause: 'Multiple users reported the same issue (' + kind + ').',
+            proposedImprovement: 'Review recent ' + kind + ' reports and ship a targeted fix.',
+            testingRequirements: 'Reproduce the reported pattern, apply the fix, and verify with a follow-up eval session.',
+            examples: fb.filter(f => f.kind === kind && f.explanation).slice(0, 3).map(f => f.explanation)
+        }));
+        return json(res, 200, {
+            counts: {
+                knowledgeByScope: byScope,
+                corrections: db.knowledge.filter(k => k.category === 'correction').length + (byKind.correct || 0),
+                pendingShared: db.knowledge.filter(k => k.scope === 'shared' && k.verification_status === 'pending_review').length,
+                feedbackPositive: fb.filter(f => f.rating > 0).length,
+                feedbackNegative: fb.filter(f => f.rating < 0).length,
+                feedbackProblems: byKind.report_problem || 0,
+                feedbackTotal: fb.length,
+                tasksByStatus
+            },
+            weaknesses
+        });
+    }
+    if (route === '/api/eval/session' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        await readBody(req).catch(() => Buffer.alloc(0));
+        const byKind = {};
+        db.feedback.forEach(f => { byKind[f.kind] = (byKind[f.kind] || 0) + 1; });
+        const created = [];
+        for (const [kind, n] of Object.entries(byKind)) {
+            if (n >= 3 && !db.evalTasks.some(tk => tk.weakness_key === kind && tk.status === 'proposed')) {
+                const task = { id: 'task_' + crypto.randomBytes(6).toString('hex'), weakness_key: kind, title: 'Address repeated ' + kind + ' feedback', evidence: n + ' event(s)', status: 'proposed', created_at: new Date().toISOString() };
+                db.evalTasks.push(task); created.push(task);
+            }
+        }
+        if (created.length) saveDb();
+        return json(res, 200, { ok: true, created });
+    }
+    if (route === '/api/eval/tasks' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        return json(res, 200, { tasks: db.evalTasks.map(tk => ({ id: tk.id, weaknessKey: tk.weakness_key, title: tk.title, evidence: tk.evidence || '', status: tk.status, createdAt: tk.created_at })) });
+    }
+    if (route.indexOf('/api/eval/tasks/') === 0 && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const rest = route.slice('/api/eval/tasks/'.length);
+        const m = rest.match(/^([^/]+)\/status$/);
+        if (!m) return json(res, 404, { error: 'Unknown task action.' });
+        const b = parseJson(await readBody(req));
+        const task = db.evalTasks.find(tk => tk.id === decodeURIComponent(m[1]));
+        if (!task) return json(res, 404, { error: 'Task not found.' });
+        if (['proposed', 'approved', 'done', 'rejected'].includes(b.status)) task.status = b.status;
+        saveDb();
+        return json(res, 200, { ok: true, task: { id: task.id, weaknessKey: task.weakness_key, title: task.title, status: task.status } });
+    }
+
+    /* ---- admin spend controls ---- */
+    if (route === '/api/admin/overview' && method === 'GET') {
+        if (!adminGuard(req, res)) return;
+        const mk = today().slice(0, 7);
+        let tokensMonth = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, costUsd: 0, requests: 0 };
+        for (const per of Object.values(db.userTokens || {})) {
+            const r = per[mk]; if (!r) continue;
+            tokensMonth.inputTokens += r.inputTokens || 0; tokensMonth.cachedInputTokens += r.cachedInputTokens || 0;
+            tokensMonth.outputTokens += r.outputTokens || 0; tokensMonth.costUsd += r.costUsd || 0; tokensMonth.requests += 1;
+        }
+        tokensMonth.costUsd = Number(tokensMonth.costUsd.toFixed(6));
+        const spend = aiSpend();
+        let requestsToday = 0;
+        const dayUse = db.usage[today()] || {};
+        for (const counters of Object.values(dayUse)) requestsToday += (counters.chat || 0) + (counters.image || 0) + (counters.video || 0);
+        return json(res, 200, {
+            totalUsers: Object.keys(db.users).length,
+            requestsToday,
+            monthKey: mk,
+            tokensMonth: Object.assign({}, tokensMonth, { requests: spend.requests || tokensMonth.requests }),
+            budget: {
+                spentMonthUsd: spend.usd || 0, globalBudgetUsd: GLOBAL_BUDGET_USD,
+                budgetUsedPercent: GLOBAL_BUDGET_USD > 0 ? Math.round(((spend.usd || 0) / GLOBAL_BUDGET_USD) * 100) : 0,
+                killSwitchActive: spendBlocked()
+            }
+        });
+    }
+    if (route === '/api/admin/alerts' && method === 'GET') {
+        if (!adminGuard(req, res)) return;
+        const spend = aiSpend();
+        const alerts = (spend.alerts || []).slice().sort((a, b) => b - a).map(t => ({ threshold_pct: t, spent_usd: spend.usd || 0, budget_usd: GLOBAL_BUDGET_USD, month_key: spend.month, created_at: null }));
+        return json(res, 200, { alerts });
+    }
+    if (route === '/api/admin/kill-switch' && method === 'POST') {
+        if (!adminGuard(req, res)) return;
+        const b = parseJson(await readBody(req));
+        db.meta.killSwitch = !!b.active;
+        saveDb();
+        return json(res, 200, { ok: true, killSwitchActive: spendBlocked() });
+    }
+
+    /* ---- connectors (catalog + custom + credential vault) ---- */
+    if (route === '/api/connectors' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const box = db.connectors[user.email] = db.connectors[user.email] || { custom: [], providers: {} };
+        const connectors = CONNECTOR_CATALOG.map(c => Object.assign({}, c, { configured: connectorConfigured(c), connected: !!box.providers[c.id], type: 'oauth' }));
+        box.custom.forEach(c => connectors.push({ id: c.id, name: c.name, type: 'custom', connected: true, configured: true, serverUrl: c.server_url || undefined }));
+        return json(res, 200, { connectors });
+    }
+    if (route === '/api/connectors/custom' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const name = String(b.name || '').trim().slice(0, 80);
+        const surl = String(b.url || '').trim();
+        let parsed = null;
+        try { parsed = new URL(surl); } catch (e) {}
+        if (name.length < 2 || !parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password) return json(res, 400, { error: 'Enter a name and a valid HTTPS server URL.' });
+        const id = 'custom:' + crypto.createHash('sha256').update(surl).digest('hex').slice(0, 24);
+        const box = db.connectors[user.email] = db.connectors[user.email] || { custom: [], providers: {} };
+        box.custom = box.custom.filter(c => c.id !== id);
+        box.custom.push({ id, name, server_url: surl });
+        saveDb();
+        return json(res, 201, { ok: true, id });
+    }
+    if (route.indexOf('/api/connectors/') === 0 && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const rest = route.slice('/api/connectors/'.length);
+        const b = parseJson(await readBody(req));
+        if (rest.endsWith('/credentials')) {
+            const provider = decodeURIComponent(rest.slice(0, -'/credentials'.length)).trim().toLowerCase().replace(/[^a-z0-9:_-]/g, '').slice(0, 64);
+            if (!provider) return json(res, 400, { error: 'Invalid connector provider.' });
+            const displayName = String(b.displayName || provider).trim().slice(0, 80);
+            const account = String(b.account || '').trim().slice(0, 160);
+            const secret = String(b.secret || '').trim().slice(0, 512);
+            if (!account || secret.length < 4) return json(res, 400, { error: 'Enter your account email/username and a valid access token, API key, or app password.' });
+            if (!/^[0-9a-f]{64}$/i.test(process.env.CONNECTOR_ENCRYPTION_KEY || '')) {
+                return json(res, 503, { error: 'Secure credential storage requires CONNECTOR_ENCRYPTION_KEY (64 hex chars) in .env. Restart the server after adding it.' });
+            }
+            const box = db.connectors[user.email] = db.connectors[user.email] || { custom: [], providers: {} };
+            box.providers[provider] = { displayName, account, encrypted: encryptSecret({ method: 'credentials', account, secret, linkedAt: new Date().toISOString() }), linkedAt: Date.now() };
+            saveDb();
+            return json(res, 200, { ok: true, provider, displayName, account, connected: true });
+        }
+        if (rest.endsWith('/connect')) {
+            const provider = decodeURIComponent(rest.slice(0, -'/connect'.length));
+            const cat = CONNECTOR_CATALOG.find(c => c.id === provider);
+            if (!cat) return json(res, 404, { error: 'Unknown connector.' });
+            if (!connectorConfigured(cat)) return json(res, 503, { error: cat.name + ' is not configured yet. Add ' + cat.env + '_CLIENT_ID, ' + cat.env + '_CLIENT_SECRET, PUBLIC_BASE_URL and CONNECTOR_ENCRYPTION_KEY to .env.' });
+            return json(res, 503, { error: 'OAuth connect is not enabled on this backend build yet. Use credentials or a custom HTTPS connector instead.' });
+        }
+        return json(res, 404, { error: 'Unknown connector action.' });
+    }
+    if (route.indexOf('/api/connectors/') === 0 && method === 'DELETE') {
+        const user = mustAuth(req, res); if (!user) return;
+        const id = decodeURIComponent(route.slice('/api/connectors/'.length));
+        const box = db.connectors[user.email] = db.connectors[user.email] || { custom: [], providers: {} };
+        box.custom = box.custom.filter(c => c.id !== id);
+        delete box.providers[id];
+        saveDb();
+        return json(res, 200, { ok: true });
+    }
+
+    /* ---- site fetch / web search / file extract / transcribe ---- */
+    if (route === '/api/site-info' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const rawUrls = Array.isArray(b.urls) ? b.urls : (b.url ? [b.url] : []);
+        const results = [];
+        for (const raw of rawUrls.slice(0, 3)) {
+            let u;
+            try { u = assertPublicHttpUrl(new URL(/^https?:\/\//i.test(String(raw)) ? String(raw) : 'https://' + String(raw))); } catch (e) { continue; }
+            try {
+                const r = await fetch(u.toString(), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BlubrandsBot/1.0)' }, signal: AbortSignal.timeout(15000) });
+                if (!r.ok) continue;
+                const html = await r.text();
+                const conv = htmlToText(html);
+                results.push({ url: u.toString(), finalUrl: r.url || u.toString(), title: conv.title, text: conv.text.slice(0, 12000) });
+            } catch (e) { /* skip failed fetch */ }
+        }
+        return json(res, 200, { results });
+    }
+    if (route === '/api/web-search' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        const query = String(b.query || '').trim().slice(0, 200);
+        if (query.length < 2) return json(res, 400, { error: 'Provide a search query.' });
+        const results = [];
+        const seen = new Set();
+        const push = (item) => {
+            if (!item || !/^https?:\/\//i.test(item.url || '')) return;
+            const key = item.url.toLowerCase();
+            if (seen.has(key)) return;
+            seen.add(key);
+            results.push(Object.assign({}, item, { trusted: searchTrust(item.url) }));
+        };
+        const stripTags = (s) => decodeSearchEntities(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+        const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36';
+        try {
+            const r = await fetch('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query), { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': UA } });
+            if (r.ok) {
+                const html = await r.text();
+                for (const chunk of html.split('result__a').slice(1, 11)) {
+                    const hrefMatch = chunk.match(/href="[^"]*?[?&]uddg=([^&"]+)/);
+                    if (!hrefMatch) continue;
+                    let realUrl = '';
+                    try { realUrl = decodeSearchEntities(decodeURIComponent(hrefMatch[1])); } catch (e) { continue; }
+                    const titleMatch = chunk.match(/>([\s\S]*?)<\/a>/);
+                    const snipMatch = chunk.match(/result__snippet[^>]*>([\s\S]*?)<\/a>/);
+                    push({ title: stripTags(titleMatch && titleMatch[1] ? titleMatch[1] : '').slice(0, 160) || realUrl, url: realUrl, snippet: stripTags(snipMatch && snipMatch[1] ? snipMatch[1] : '').slice(0, 400), source: '' });
+                }
+            }
+        } catch (e) { /* next source */ }
+        if (!results.length) {
+            try {
+                const r = await fetch('https://api.duckduckgo.com/?q=' + encodeURIComponent(query) + '&format=json&no_html=1&skip_disambig=1', { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BlubrandsBot/1.0)' } });
+                if (r.ok) {
+                    const d = await r.json().catch(() => ({}));
+                    if (d.AbstractText && d.AbstractURL) push({ title: String(d.Heading || 'Summary'), url: String(d.AbstractURL), snippet: String(d.AbstractText).slice(0, 400), source: String(d.AbstractSource || '') });
+                    (d.RelatedTopics || []).slice(0, 6).forEach(rel => { if (rel && rel.FirstURL) push({ title: String(rel.Text || '').slice(0, 120), url: String(rel.FirstURL), snippet: String(rel.Text || '').slice(0, 400), source: '' }); });
+                }
+            } catch (e) { /* no results */ }
+        }
+        results.sort((a, b) => (b.trusted ? 1 : 0) - (a.trusted ? 1 : 0));
+        return json(res, 200, { results: results.slice(0, 8) });
+    }
+    if (route === '/api/files/extract' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req, 20 * 1024 * 1024));
+        if (!b || typeof b !== 'object') return json(res, 400, { error: 'Invalid request payload.' });
+        const filename = (path.basename(String(b.filename || 'file')).replace(/[\x00-\x1f<>:"/\\|?*]+/g, '_') || 'file').slice(0, 200);
+        if (typeof b.dataUri !== 'string' || !b.dataUri) return json(res, 400, { error: 'Expected base64 file content (data URI).' });
+        if (b.dataUri.length > 17 * 1024 * 1024) return json(res, 413, { error: 'File is too large (max 12 MB).' });
+        const m = b.dataUri.match(/^data:[^;,]+;base64,([A-Za-z0-9+/=\s]+)$/);
+        if (!m) return json(res, 400, { error: 'Expected base64 file content (data URI).' });
+        const buf = Buffer.from(m[1], 'base64');
+        if (!buf.length) return json(res, 400, { error: 'The attached file is empty.' });
+        if (buf.length > 12 * 1024 * 1024) return json(res, 413, { error: 'File is too large (max 12 MB).' });
+        try {
+            const out = extractUploaded(filename, buf);
+            return json(res, 200, Object.assign({ filename, size: buf.length }, out));
+        } catch (e) {
+            return json(res, e.unsupported ? 415 : 422, { error: String(e.message || 'Could not read that file.') });
+        }
+    }
+    if (route === '/api/transcribe' && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        if (spendBlocked()) return json(res, 503, { error: 'AI requests are temporarily paused by administrator spending controls.' });
+        if (!OPENAI_KEY) return json(res, 503, { error: 'Voice transcription is not configured on the server (needs OPENAI_API_KEY).' });
+        const ctype = String(req.headers['content-type'] || '');
+        try {
+            if (ctype.includes('multipart/form-data')) {
+                const raw = await readBody(req, 25 * 1024 * 1024);
+                const up = await fetch(OPENAI_BASE + '/v1/audio/transcriptions', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + OPENAI_KEY, 'Content-Type': ctype },
+                    body: raw, signal: AbortSignal.timeout(120000)
+                });
+                const d = await up.json().catch(() => ({}));
+                if (!up.ok) return json(res, 502, { error: (d.error && d.error.message) || ('Transcription provider returned HTTP ' + up.status + '.') });
+                return json(res, 200, { text: String(d.text || '').trim() });
+            }
+            const b = parseJson(await readBody(req, 30 * 1024 * 1024));
+            const mm = String(b.dataUri || '').match(/^data:([^;]+);base64,([\s\S]*)$/);
+            if (!mm) return json(res, 400, { error: 'Expected base64 audio data.' });
+            const audioBuf = Buffer.from(mm[2], 'base64');
+            if (!audioBuf.length) return json(res, 400, { error: 'No audio file received.' });
+            if (audioBuf.length > 25 * 1024 * 1024) return json(res, 413, { error: 'Recording too large (max 25 MB).' });
+            const audioName = String(b.filename || 'voice-note.m4a');
+            const audioMime = mm[1] || 'audio/m4a';
+            const primaryModel = process.env.TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe';
+            const mkForm = (model) => { const f = new FormData(); f.append('file', new Blob([audioBuf], { type: audioMime }), audioName); f.append('model', model); return f; };
+            let r = await fetch(OPENAI_BASE + '/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + OPENAI_KEY }, body: mkForm(primaryModel), signal: AbortSignal.timeout(120000) });
+            if (!r.ok && primaryModel !== 'whisper-1') {
+                r = await fetch(OPENAI_BASE + '/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + OPENAI_KEY }, body: mkForm('whisper-1'), signal: AbortSignal.timeout(120000) });
+            }
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) return json(res, 502, { error: (d.error && d.error.message) || ('Transcription provider returned HTTP ' + r.status + '.') });
+            return json(res, 200, { text: String(d.text || '').trim() });
+        } catch (e) {
+            return json(res, 502, { error: 'Transcription failed: ' + (e && e.message ? e.message : 'network error') });
+        }
+    }
+
+    /* ---- file generation + artifacts ---- */
+    if (route.indexOf('/api/generate/') === 0 && method === 'POST') {
+        const user = mustAuth(req, res); if (!user) return;
+        const kind = decodeURIComponent(route.slice('/api/generate/'.length)).toLowerCase();
+        const KINDS = ['document', 'pdf', 'spreadsheet', 'presentation', 'zip', 'html', 'diagram', 'chart'];
+        if (!KINDS.includes(kind)) return json(res, 404, { success: false, error: 'Unknown generation kind.' });
+        const b = parseJson(await readBody(req));
+        const prompt = String(b.prompt || '').trim().slice(0, 4000);
+        const context = String(b.context || '').slice(0, 6000);
+        if (prompt.length < 3) return json(res, 400, { success: false, error: 'Describe what file to create.' });
+        if (!reserveChatOrReply(user)) return;
+        const refund = () => refundUsage(user.id, 'chat');
+        const jobId = 'job_' + crypto.randomBytes(6).toString('hex');
+        try {
+            const userMsg = 'Request: ' + prompt + '\n\nConversation context (use established facts; do not invent missing contact details):\n' + (context || '(none)');
+            let buf = null, titleForName = prompt;
+            if (kind === 'diagram' || kind === 'chart') {
+                const sys = kind === 'diagram'
+                    ? 'You create clean technical diagrams. Reply with ONLY a complete valid SVG document (no markdown fences, no commentary). Dark background, clear labels, arrows showing flow.'
+                    : 'You create data charts as SVG. Reply with ONLY a complete valid SVG document (no markdown fences, no commentary) with axes, labels and a title. Use values from the request/context only.';
+                const rawSvg = await callLunaText(sys, userMsg, 4096, user);
+                const a = rawSvg.indexOf('<svg'), z = rawSvg.lastIndexOf('</svg>');
+                if (a < 0 || z < 0) throw new Error('Diagram generation did not return SVG.');
+                buf = Buffer.from(rawSvg.slice(a, z + 6), 'utf8');
+            } else {
+                const systems = {
+                    document: 'You generate structured document content. Reply with ONLY JSON: {"title":string,"sections":[{"heading":string,"paragraphs":[string],"bullets":[string],"table":{"headers":[string],"rows":[[string]]}}]}. Omit fields you do not need. Complete professional content, no placeholders. Use facts from the supplied context; never invent contact details that were not provided — omit them. At least two sections with full paragraphs.',
+                    pdf: 'You generate structured document content. Reply with ONLY JSON: {"title":string,"sections":[{"heading":string,"paragraphs":[string],"bullets":[string],"table":{"headers":[string],"rows":[[string]]}}]}. Complete professional content, no placeholders.',
+                    spreadsheet: 'You generate spreadsheet data. Reply with ONLY JSON: {"title":string,"headers":[string],"rows":[[string]]}. Fill every cell with realistic complete values from the request/context. No placeholders.',
+                    presentation: 'You generate slide decks. Reply with ONLY JSON: {"title":string,"slides":[{"heading":string,"bullets":[string]}]}. 6-12 slides, concise complete bullets, no placeholders.',
+                    html: 'You generate web page content. Reply with ONLY JSON: {"title":string,"sections":[{"heading":string,"paragraphs":[string],"bullets":[string]}]}. Complete copy, no placeholders.',
+                    zip: 'You generate a small project package. Reply with ONLY JSON: {"title":string,"files":[{"name":string,"content":string}]}. Each file content complete and usable. Safe relative file names only.'
+                };
+                const tokCap = kind === 'zip' ? 8192 : 4096;
+                const content = await callLunaJson(systems[kind], userMsg, tokCap, user);
+                titleForName = content.title || prompt;
+                if (kind === 'document' || kind === 'pdf' && false) { /* handled below */ }
+                if (kind === 'document') buf = buildDocx(content);
+                else if (kind === 'pdf') buf = buildPdf(content);
+                else if (kind === 'spreadsheet') buf = buildXlsx(content);
+                else if (kind === 'presentation') buf = buildPptx(content);
+                else if (kind === 'html') buf = Buffer.from(buildHtmlDoc(content), 'utf8');
+                else if (kind === 'zip') {
+                    const files = (Array.isArray(content.files) && content.files.length)
+                        ? content.files.map(f => ({ name: String(f.name || 'file.txt').replace(/[^a-zA-Z0-9._/-]/g, '_').replace(/^\.+/g, '').slice(0, 120) || 'file.txt', data: String(f.content || '') }))
+                        : [{ name: genSlug(titleForName) + '.md', data: markdownFromContent(content) }];
+                    buf = buildStoreZip(files);
+                }
+            }
+            if (!buf || buf.length < 64) throw new Error('Generated file was empty.');
+            const [ext, mime] = genExtMime(kind);
+            const filename = genSlug(titleForName) + '.' + ext;
+            const artId = 'art_' + crypto.randomBytes(6).toString('hex');
+            const art = { id: artId, userId: user.email, email: user.email, kind, filename, format: ext, mime, size: buf.length, contentB64: buf.toString('base64'), createdAt: Date.now() };
+            db.artifacts[artId] = art;
+            saveDb();
+            return json(res, 200, { success: true, job_id: jobId, status: 'completed', message: 'Your file is ready.', artifacts: [artifactView(art)] });
+        } catch (e) {
+            refund();
+            console.error('[generate]', kind, e.message);
+            return json(res, e.statusCode === 503 ? 503 : 502, { success: false, job_id: jobId, status: 'failed', error: 'File generation failed.' });
+        }
+    }
+    if (route === '/api/artifacts' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const artifacts = Object.values(db.artifacts || {}).filter(a => a.email === user.email).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 50).map(artifactView);
+        return json(res, 200, { artifacts });
+    }
+    if (route.indexOf('/api/artifacts/') === 0 && (method === 'GET' || method === 'DELETE')) {
+        const user = mustAuth(req, res); if (!user) return;
+        const rest = route.slice('/api/artifacts/'.length);
+        if (method === 'GET' && !rest.endsWith('/download')) return json(res, 404, { error: 'Unknown artifact route.' });
+        const id = decodeURIComponent(method === 'GET' ? rest.slice(0, -'/download'.length) : rest).slice(0, 120);
+        const art = db.artifacts[id];
+        if (!art || art.email !== user.email) return json(res, 404, { error: 'File not found.' });
+        if (method === 'DELETE') { delete db.artifacts[id]; saveDb(); return json(res, 200, { ok: true }); }
+        if (!art.contentB64) return json(res, 404, { error: 'File data is no longer available.' });
+        const data = Buffer.from(art.contentB64, 'base64');
+        const inline = String(url.searchParams.get('inline') || '') === '1';
+        res.writeHead(200, {
+            'Content-Type': art.mime || 'application/octet-stream',
+            'Content-Length': data.length,
+            'Content-Disposition': (inline ? 'inline' : 'attachment') + '; filename="' + String(art.filename || 'file').replace(/"/g, '') + '"',
+            'Cache-Control': 'no-store'
+        });
+        return res.end(data);
+    }
+
+    /* ---- edu resources + curricula ---- */
+    if (route === '/api/edu/curricula' && method === 'GET') {
+        const user = mustAuth(req, res); if (!user) return;
+        const countries = (db.eduCountries && db.eduCountries.length) ? db.eduCountries : [
+            { name: 'Zimbabwe', framework: 'ZIMSEC / Ministry of Primary and Secondary Education', authority: 'Ministry of Primary and Secondary Education', verification_status: 'unverified' },
+            { name: 'South Africa', framework: 'CAPS', authority: 'Department of Basic Education', verification_status: 'unverified' },
+            { name: 'Zambia', framework: 'Zambia Education Curriculum Framework', authority: 'Ministry of Education', verification_status: 'unverified' },
+            { name: 'Botswana', framework: 'Botswana National Curriculum', authority: 'Ministry of Education and Skills Development', verification_status: 'unverified' },
+            { name: 'Kenya', framework: 'CBC', authority: 'Kenya Institute of Curriculum Development', verification_status: 'unverified' }
+        ];
+        const country = String(url.searchParams.get('country') || 'Zimbabwe');
+        const grade = String(url.searchParams.get('grade') || '');
+        const subject = String(url.searchParams.get('subject') || '');
+        const topics = (db.eduTopics || []).filter(tp => tp.country === country && (!grade || tp.grade === grade) && (!subject || tp.subject === subject)).slice(0, 100);
+        return json(res, 200, {
+            countries,
+            levels: ['ECD', 'Primary', 'Secondary'],
+            gradesByLevel: { ECD: ['ECD A', 'ECD B'], Primary: ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7'], Secondary: ['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'Form 6'] },
+            subjects: ['Mathematics', 'English Language', 'Shona', 'Ndebele', 'Science', 'Social Studies', 'Heritage Studies', 'Agriculture', 'ICT', 'Physics', 'Chemistry', 'Biology', 'Geography', 'History', 'Business Studies'],
+            terms: [1, 2, 3],
+            topics
+        });
+    }
+    const EDU_ROUTES = { schemes: 'scheme', 'lesson-plans': 'lesson-plan', exams: 'exam', 'revision-packs': 'revision', textbooks: 'textbook', worksheets: 'worksheet' };
+    if (route.indexOf('/api/edu/') === 0 && method === 'POST') {
+        const eduKind = EDU_ROUTES[route.slice('/api/edu/'.length)];
+        if (!eduKind) return json(res, 404, { success: false, error: 'Unknown education resource kind.' });
+        const user = mustAuth(req, res); if (!user) return;
+        const b = parseJson(await readBody(req));
+        if (!reserveChatOrReply(user)) return;
+        const refund = () => refundUsage(user.id, 'chat');
+        const jobId = 'job_' + crypto.randomBytes(6).toString('hex');
+        try {
+            const edu = (b.edu && typeof b.edu === 'object') ? b.edu : {};
+            const kindLabel = { scheme: 'scheme of work', 'lesson-plan': 'lesson plan', exam: 'practice examination', revision: 'revision pack', textbook: 'textbook chapter', worksheet: 'worksheet' }[eduKind] || eduKind;
+            const userMsg = 'Create a complete ' + kindLabel + '.\nCountry: ' + (edu.country || 'Zimbabwe') + '\nLevel: ' + (edu.level || '') + '\nGrade: ' + (edu.grade || '') + '\nSubject: ' + (edu.subject || '') + '\nTerm: ' + (edu.term || '') + '\nWeeks: ' + (edu.weeks || '') + '\nTopic: ' + (edu.topic || '') + '\n\nTeacher request: ' + String(b.prompt || '').slice(0, 3000) + '\n\nContext:\n' + String(b.context || '').slice(0, 4000)
+                + '\n\nWrite in Markdown with a clear title, objectives, sequenced sections, activities and a short assessment. Question marks in an exam must sum to the requested total if one was given.';
+            const text = await callLunaText('You are an experienced curriculum-aligned teacher. Produce complete, classroom-ready resources in Markdown. Never claim official syllabus alignment; mark content provisional.', userMsg, 8192, user);
+            const md = String(text || '').trim();
+            if (md.length < 100) throw new Error('Generated resource was too short.');
+            const firstLine = md.replace(/^#+\s*/, '').split('\n')[0] || (edu.subject || eduKind);
+            const filename = genSlug(firstLine) + '.md';
+            const artId = 'art_' + crypto.randomBytes(6).toString('hex');
+            const art = { id: artId, userId: user.email, email: user.email, kind: eduKind, filename, format: 'md', mime: 'text/markdown', size: Buffer.byteLength(md), contentB64: Buffer.from(md, 'utf8').toString('base64'), createdAt: Date.now() };
+            db.artifacts[artId] = art;
+            saveDb();
+            return json(res, 200, {
+                success: true, job_id: jobId, status: 'completed', message: 'Your teaching resource is ready.',
+                artifacts: [artifactView(art)],
+                qa: {
+                    country: edu.country || '', level: edu.level || '', grade: edu.grade || '', subject: edu.subject || '', term: edu.term || '',
+                    verificationStatus: 'provisional', topicsOnFile: 0,
+                    warnings: ['AI-generated teaching resource — verify content and syllabus alignment before classroom use.']
+                }
+            });
+        } catch (e) {
+            refund();
+            console.error('[edu]', eduKind, e.message);
+            return json(res, 502, { success: false, job_id: jobId, status: 'failed', error: 'Resource generation failed.' });
+        }
     }
 
     return json(res, 404, { error: 'Unknown API route.' });
@@ -871,6 +2332,8 @@ function zipExcluded(rel) {
     if (/\.zip$/i.test(base)) return true;
     if (/\.(log|sqlite-wal|sqlite-shm|sqlite-journal)$/i.test(base)) return true;
     if (base === 'db.json.tmp' || base.endsWith('.tmp')) return true;
+    if (/\.bak-/.test(base) || /\.sqlite/i.test(base)) return true; // migration backups + retired LIX SQLite
+    if (rel.startsWith('lix-app/backend/storage/') || rel.startsWith('lix-app/backend/data/')) return true;
     return false;
 }
 function collectZipFiles(dir, relBase, out) {
@@ -962,8 +2425,13 @@ function serveStatic(req, res, url) {
 const handler = async (req, res) => {
     try {
         const url = new URL(req.url, 'http://localhost');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Auth-Token, Authorization, Accept, X-Admin-Key');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Expose-Headers', 'X-Usage-Limit, X-Auth-Required, X-Usage-Plan, X-Request-Id');
+        if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
         if (url.pathname === '/health' && (req.method === 'GET' || req.method === 'HEAD')) {
-            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: AI_KILL_SWITCH, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded' });
+            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded' });
         }
         if (url.pathname === '/website.zip' && (req.method === 'GET' || req.method === 'HEAD')) {
             return serveWebsiteZip(req, res);
@@ -988,6 +2456,6 @@ if (LEGACY_PORT && LEGACY_PORT !== PORT) {
 
 server.listen(PORT, '0.0.0.0', () => {
     console.log('Blubrands Ai backend running → http://0.0.0.0:' + PORT);
-    console.log('Plans: starter ' + PLANS.starter.chat + ' msgs / ' + PLANS.starter.image + ' images / ' + PLANS.starter.video + ' videos per day · paid ' +
-        PLANS.paid.chat + ' msgs / ' + PLANS.paid.image + ' images / ' + PLANS.paid.video + ' videos per day');
+    console.log('Plans: free ' + PLAN_LIMITS.free.chat + ' msgs / ' + PLAN_LIMITS.free.image + ' images per day · premium ' +
+        PLAN_LIMITS.premium.chat + ' msgs / ' + PLAN_LIMITS.premium.image + ' images per day · one database for website + desktop + mobile');
 });
