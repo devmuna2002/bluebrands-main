@@ -4269,6 +4269,25 @@
         function clearSession() {
             authToken = null; currentUser = null; isAuthenticated = false;
             try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+            try { const B = window.CODEXISDesktop; if (B && B.authSet) B.authSet(''); } catch (e) {}
+        }
+        /* A single 401 does NOT mean the session is dead: on the hosted
+           (serverless, multi-instance) backend a just-created session can
+           take a few seconds to become visible to a cold instance, and one
+           stale-instance answer used to wipe the token and bounce the user
+           to the sign-in tab. Only clear after /api/auth/me confirms 401
+           across retries; network/server errors keep the session. */
+        async function sessionConfirmedDead() {
+            if (!authToken) return true;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const r = await fetch('/api/auth/me', { headers: { 'X-Auth-Token': authToken } });
+                    if (r.ok) return false;
+                    if (r.status !== 401) return false; // transient server error — keep session
+                } catch (e) { return false; } // offline — keep optimistic state
+                if (attempt < 2) await new Promise(r2 => setTimeout(r2, attempt === 0 ? 1500 : 3000));
+            }
+            return true;
         }
         /* Same BB-XXXX-… format the backend issues (fallback for older sessions) */
         function customerIdOf(uid) {
@@ -4279,8 +4298,12 @@
             if (!authToken) { usageState.plan = 'free'; usageState.chat = '—'; usageState.image = '—'; usageState.video = '—'; usageState.paidUntil = null; renderUsageLine(); return; }
             try {
                 const r = await fetch('/api/usage', { headers: { 'X-Auth-Token': authToken } });
-                if (r.status === 401) { clearSession(); syncAuthUI(); renderUsageLine(); return; }
+                if (r.status === 401) {
+                    if (await sessionConfirmedDead()) { clearSession(); syncAuthUI(); renderUsageLine(); }
+                    return;
+                }
                 if (!r.ok) return;
+                if (!isAuthenticated) { isAuthenticated = true; syncAuthUI(); }
                 const d = await r.json();
                 usageState.plan = d.plan;
                 usageState.paidUntil = d.paidUntil || (d.planExpiresAt ? Date.parse(d.planExpiresAt) : null);
@@ -4420,13 +4443,24 @@
             // the backend injects POLLINATIONS_API_KEY and rotates server-side.
             // A user-pasted key still rotates here on upstream 401/402/429.
             const attempts = pool.length ? pool.map((_, i) => pool[(keyIndex + i) % pool.length]) : [null];
-            for (const key of attempts) {
+            let authRetried = false;
+            for (let ai = 0; ai < attempts.length; ai++) {
+                const key = attempts[ai];
                 const headers = Object.assign({}, options.headers || {});
                 if (key) headers['Authorization'] = 'Bearer ' + key;
                 if (authToken) headers['X-Auth-Token'] = authToken;
                 try { res = await fetch(proxyUrl, Object.assign({}, options, { headers })); }
                 catch (e) { if (e && e.name === 'AbortError') throw e; res = null; continue; }
-                if (isUsageLimit(res) || isAuthRequired(res)) return res;   // our backend answered — never rotate keys
+                if (isUsageLimit(res)) return res;   // our backend answered — never rotate keys
+                if (isAuthRequired(res)) {
+                    // Cold-instance race: a just-created session may not be
+                    // visible to this instance yet. Wait briefly and retry
+                    // the SAME request once before declaring auth expired
+                    // (the backend checks auth before reserving quota, so a
+                    // retry cannot double-charge).
+                    if (!authRetried && authToken) { authRetried = true; await new Promise(r2 => setTimeout(r2, 1500)); ai--; continue; }
+                    return res;
+                }
                 if ((res.status === 401 || res.status === 402 || res.status === 429) && attempts.length > 1) { keyIndex = (keyIndex + 1) % pool.length; continue; }
                 return res;
             }
@@ -4459,6 +4493,7 @@
         function applySession(d) {
             authToken = d.token; currentUser = d.user;
             try { localStorage.setItem(TOKEN_KEY, d.token); } catch (e) {}
+            try { const B = window.CODEXISDesktop; if (B && B.authSet) B.authSet(d.token); } catch (e) {}
             isAuthenticated = true;
             if (d.user && d.user.plan) { usageState.plan = d.user.plan; usageState.paidUntil = d.user.paidUntil || (d.user.planExpiresAt ? Date.parse(d.user.planExpiresAt) : null); }
             if (typeof deskSyncFromServer === 'function') deskSyncFromServer();
@@ -4507,10 +4542,21 @@
         // Restore the session against the backend on boot
         (async function verifySession() {
             renderUsageLine();
+            // Desktop: recall the token saved by the shell (shared across
+            // origins — local server vs cloud — unlike localStorage).
+            if (!authToken) {
+                try {
+                    const B = window.CODEXISDesktop;
+                    if (B && B.authGet) { const t = await B.authGet(); if (t) { authToken = t; try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {} } }
+                } catch (e) {}
+            }
             if (!authToken) return;
             try {
                 const r = await fetch('/api/auth/me', { headers: { 'X-Auth-Token': authToken } });
-                if (!r.ok) { clearSession(); syncAuthUI(); renderUsageLine(); return; }
+                if (!r.ok) {
+                    if (r.status === 401 && await sessionConfirmedDead()) { clearSession(); syncAuthUI(); renderUsageLine(); }
+                    return;
+                }
                 const d = await r.json();
                 currentUser = d.user; isAuthenticated = true;
                 if (d.usage) {

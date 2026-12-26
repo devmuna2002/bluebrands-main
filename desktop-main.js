@@ -57,6 +57,26 @@ function listProjectFiles(root) {
 function showNativeOpenDialog(options) {
     return mainWindow ? dialog.showOpenDialog(mainWindow, options) : dialog.showOpenDialog(options);
 }
+function authTokenFile() { return path.join(app.getPath('userData'), 'auth-token.json'); }
+function installAuthIPC() {
+    ipcMain.handle('codexis:auth-get', async () => {
+        try {
+            const d = JSON.parse(fs.readFileSync(authTokenFile(), 'utf8'));
+            const t = d && typeof d.token === 'string' ? d.token : '';
+            return /^[A-Za-z0-9_-]{16,200}$/.test(t) ? t : '';
+        } catch (e) { return ''; }
+    });
+    ipcMain.handle('codexis:auth-set', async (_event, token) => {
+        try {
+            const t = typeof token === 'string' ? token : '';
+            if (!t) { try { fs.rmSync(authTokenFile(), { force: true }); } catch (e) {} return false; }
+            if (!/^[A-Za-z0-9_-]{16,200}$/.test(t)) return false;
+            fs.mkdirSync(path.dirname(authTokenFile()), { recursive: true });
+            fs.writeFileSync(authTokenFile(), JSON.stringify({ token: t, savedAt: Date.now() }));
+            return true;
+        } catch (e) { return false; }
+    });
+}
 function installDesktopFileIPC() {
     ipcMain.handle('codexis:open-folder', async () => {
         const result = await showNativeOpenDialog({ title: 'Open project folder', properties: ['openDirectory'] });
@@ -209,6 +229,7 @@ async function createWindow() {
 app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // no File/Edit/View/Window/Help menu bar
     installDesktopFileIPC();
+    installAuthIPC();
     return createWindow();
 });
 app.on('window-all-closed', () => app.quit());
