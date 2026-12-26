@@ -610,6 +610,12 @@ async function fetchOpenAIImage(upstreamPath, signal) {
 async function proxyAi(req, res, url) {
     const target = url.searchParams.get('target') || 'gen';
     let p = url.searchParams.get('path') || '/';
+    // The Vercel rewrite layer (vercel.json /api/:path* -> /api/__fn?p=...)
+    // double-encodes the nested path param (%252Fimage%2Fcat). Decode until
+    // it is a real absolute path again; already-valid paths are untouched.
+    for (let i = 0; i < 3 && p.charAt(0) !== '/'; i++) {
+        try { const d = decodeURIComponent(p.replace(/\+/g, ' ')); if (d === p) break; p = d; } catch (e) { break; }
+    }
     if (!TARGETS[target]) return json(res, 400, { error: 'Unknown AI target.' });
     if (p.charAt(0) !== '/' || p.indexOf('//') === 0 || /^https?:/i.test(p)) {
         return json(res, 400, { error: 'Invalid AI path.' });
