@@ -16,3 +16,5 @@ data/*.bak-*
 
 .vercel
 .env*
+
+dist-updated/
