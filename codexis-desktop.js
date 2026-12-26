@@ -37,7 +37,7 @@ async function sendPrompt(prompt){
   const stageTimer=setInterval(()=>{if(si<stages.length-1){si++;stageEl.textContent=stages[si]}pct=Math.min(92,pct+(si<3?11:7));bar.style.width=pct+'%'},1800);
   let live='',err=null;
   try{
-    const r=await fetch('/api/ai?target=gen&path='+encodeURIComponent('/v1/chat/completions'),{method:'POST',signal:aborter.signal,headers:{'Content-Type':'application/json','X-Auth-Token':token},body:JSON.stringify({model:'gpt-6-luna',messages:[{role:'system',content:'You are CODEXIS by Blubrands AI. Be warm, sharp and customer-first. Ask clarifying questions before substantial creative work. Follow the requested format exactly.'},{role:'user',content:prompt}],stream:true})});
+    const r=await fetch('/api/ai?target=gen&up='+encodeURIComponent('/v1/chat/completions'),{method:'POST',signal:aborter.signal,headers:{'Content-Type':'application/json','X-Auth-Token':token},body:JSON.stringify({model:'gpt-6-luna',messages:[{role:'system',content:'You are CODEXIS by Blubrands AI. Be warm, sharp and customer-first. Ask clarifying questions before substantial creative work. Follow the requested format exactly.'},{role:'user',content:prompt}],stream:true})});
     if(!r.ok){const q=await r.json().catch(()=>({}));throw new Error(q.error||'Generation failed')}
     const reader=r.body?.getReader?.(),dec=new TextDecoder();
     if(reader){let buf='';while(true){const x=await reader.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')continue;try{const j=JSON.parse(raw);const chunk=j.choices?.[0]?.delta?.content||'';if(chunk){live+=chunk;textEl.textContent=live;list.scrollTop=list.scrollHeight}}catch(e){}}}
@@ -46,7 +46,7 @@ async function sendPrompt(prompt){
     if(e.name==='AbortError')live+=live?'\n\nStopped.':'Generation stopped.';
     else if(!live){
       // SixMinds/LIX-style fallback: retry once on the classic text endpoint
-      try{const r2=await fetch('/api/ai?target=text&path='+encodeURIComponent('/openai'),{method:'POST',signal:aborter.signal,headers:{'Content-Type':'application/json','X-Auth-Token':token},body:JSON.stringify({model:'gpt-6-luna',messages:[{role:'user',content:prompt}]})});
+      try{const r2=await fetch('/api/ai?target=text&up='+encodeURIComponent('/openai'),{method:'POST',signal:aborter.signal,headers:{'Content-Type':'application/json','X-Auth-Token':token},body:JSON.stringify({model:'gpt-6-luna',messages:[{role:'user',content:prompt}]})});
         if(r2.ok){const j2=await r2.json().catch(()=>({}));const c2=j2.choices&&j2.choices[0]&&j2.choices[0].message.content;live=Array.isArray(c2)?c2.map(x=>(x&&x.text)||'').join(''):(c2||'');if(live)textEl.textContent=live}
         if(!live)err=e.message||'Generation failed.';
       }catch(e2){if(e2.name==='AbortError')live='Generation stopped.';else err=e.message||'Generation failed.'}

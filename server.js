@@ -612,10 +612,12 @@ async function fetchOpenAIImage(upstreamPath, signal) {
 
 async function proxyAi(req, res, url) {
     const target = url.searchParams.get('target') || 'gen';
-    // Vercel's catch-all injection can shadow our ?path= param with the
-    // captured segment (path=ai arrived first and broke /api/ai on prod).
-    // Prefer the first value that decodes to a path containing a slash.
-    const pathVals = url.searchParams.getAll('path');
+    // Clients send the upstream path as ?up= (preferred) — Vercel's
+    // catch-all injection overwrites any ?path= param with the captured
+    // segment (path=ai shadowed ours and broke /api/ai on prod). Legacy
+    // ?path= still accepted (local server has no injection). Prefer the
+    // first value that decodes to a path containing a slash.
+    const pathVals = url.searchParams.getAll('up').concat(url.searchParams.getAll('path'));
     let p = pathVals.find(v => { try { return decodeURIComponent(String(v).replace(/\+/g, ' ')).indexOf('/') > -1; } catch (e) { return false; } }) || pathVals[0] || '/';
     // The Vercel rewrite layer (vercel.json /api/:path* -> /api/__fn?p=...)
     // double-encodes the nested path param (%252Fimage%2Fcat) and/or strips

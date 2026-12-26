@@ -4415,7 +4415,7 @@
         }
         async function aiFetch(path, options) {
             options = options || {}; const pool = keyPool(); let res = null;
-            const proxyUrl = '/api/ai?target=gen&path=' + encodeURIComponent(path);
+            const proxyUrl = '/api/ai?target=gen&up=' + encodeURIComponent(path);
             // Server-managed key (default): one attempt, no Authorization —
             // the backend injects POLLINATIONS_API_KEY and rotates server-side.
             // A user-pasted key still rotates here on upstream 401/402/429.
@@ -5462,7 +5462,7 @@
             const plain = typeof userContent === 'string' ? userContent : prompt;
             const ctx = history.length ? 'Recent conversation:\n' + history.map(m => (m.role === 'user' ? 'User: ' : 'Blubrands Ai: ') + m.content).join('\n\n').slice(-4000) + '\n\n' : '';
             try {
-                const res2 = await fetch('/api/ai?target=text&path=' + encodeURIComponent('/openai'), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, authToken ? { 'X-Auth-Token': authToken } : {}), signal, body: JSON.stringify({ model: 'openai-fast', messages: [{ role: 'user', content: system + '\n\n' + ctx + 'Request: ' + plain }] }) });
+                const res2 = await fetch('/api/ai?target=text&up=' + encodeURIComponent('/openai'), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, authToken ? { 'X-Auth-Token': authToken } : {}), signal, body: JSON.stringify({ model: 'openai-fast', messages: [{ role: 'user', content: system + '\n\n' + ctx + 'Request: ' + plain }] }) });
                 await aiResultOrThrow(res2, 'chat');
                 if (res2.ok) { const d = await res2.json(); const t = d?.choices?.[0]?.message?.content; if (t) { onDelta?.(t, true); return t; } }
             } catch (e) { if (e && (e.name === 'AbortError' || e.usageLimit || e.authExpired)) throw e; }
