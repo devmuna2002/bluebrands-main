@@ -642,6 +642,7 @@ async function proxyAi(req, res, url) {
     const isChatPath = p.indexOf('/v1/chat/completions') > -1;
     const useOpenAIChat = isChatPath && req.method === 'POST' && !!OPENAI_KEY;
     aiProbe.p = String(p).slice(0, 140); aiProbe.target = target; aiProbe.isChatPath = isChatPath; aiProbe.useOpenAIChat = useOpenAIChat; aiProbe.at = new Date().toISOString();
+    aiProbe.rawUrl = String(req.url || '').slice(0, 220); aiProbe.matchedPath = String((req.headers && req.headers['x-matched-path']) || '').slice(0, 80); aiProbe.pathname = String(url.pathname || '').slice(0, 80);
 
     if (kind) {
         if (!user) {
