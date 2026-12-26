@@ -5078,7 +5078,7 @@
                     if (rb.disabled || !requireSignIn()) return;
                     rb.disabled = true; rb.innerHTML = '<i class="bi bi-hourglass-split"></i> Rendering…';
                     try {
-                        const r = await generateImageSmart(rec.prompt || rec.title || 'artwork', { width: 1024, height: 1024, model: rec.model });
+                        const r = await generateImageSmart(rec.prompt || rec.title || 'artwork', { width: 1024, height: 1024, model: rec.model, format: rec.ext === 'png' ? 'png' : undefined });
                         rec.url = r.url; rec.model = r.model; if (r.ext) rec.ext = r.ext; saveSessions(); mountGeneratedImage(holder, links, rec);
                     } catch (e) {
                         rb.disabled = false; rb.innerHTML = '<i class="bi bi-arrow-repeat"></i> Regenerate';
@@ -5101,7 +5101,7 @@
             const btn = document.createElement('button'); btn.type = 'button'; btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Regenerate';
             btn.addEventListener('click', async () => {
                 if (!requireSignIn()) return; btn.disabled = true; btn.textContent = 'Generating…';
-                try { const r = await generateImageSmart(rec.prompt || rec.title || 'artwork', { width: 1024, height: 1024, model: rec.model }); rec.url = r.url; rec.model = r.model; if (r.ext) rec.ext = r.ext; saveSessions(); mountGeneratedImage(holder, links, rec); }
+                try { const r = await generateImageSmart(rec.prompt || rec.title || 'artwork', { width: 1024, height: 1024, model: rec.model, format: rec.ext === 'png' ? 'png' : undefined }); rec.url = r.url; rec.model = r.model; if (r.ext) rec.ext = r.ext; saveSessions(); mountGeneratedImage(holder, links, rec); }
                 catch (e) { btn.disabled = false; btn.textContent = 'Regenerate'; note.textContent = 'Failed: ' + e.message; }
             });
             box.appendChild(note); box.appendChild(btn); holder.appendChild(box);
@@ -5674,13 +5674,41 @@
                 fr.readAsDataURL(blob);
             });
         }
+        /* Sniff the real image format from magic bytes — provider headers
+           lie (PNG bytes with an image/jpeg label broke downloads before). */
+        function sniffImageMime(bytes) {
+            if (!bytes || bytes.length < 4) return '';
+            if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
+            if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'image/jpeg';
+            if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'image/webp';
+            return '';
+        }
+        function extOfImageUrl(url, fallbackBlob) {
+            const m = String(url || '').match(/^data:image\/(png|jpeg|jpg|webp|svg\+xml)/i);
+            if (m) return m[1].toLowerCase().replace('jpg', 'jpeg') === 'jpeg' ? 'jpg' : m[1].toLowerCase().replace('svg+xml', 'svg');
+            return fallbackBlob && fallbackBlob.type && fallbackBlob.type.includes('jpeg') ? 'jpg' : 'png';
+        }
         /* Persist EVERY generated image as a data URL so it survives reloads
            in chat + Library (blob: URLs die with the session). Images over
-           800 KB are downscaled to JPEG first so fliers/photos still fit
+           800 KB are downscaled first so fliers/photos still fit
            localStorage (~5 MB total) and conversation sync payloads
-           (Vercel rejects request bodies over 4.5 MB). */
-        async function blobToPersistedDataUrl(blob) {
-            if (!blob || blob.size <= 800000) return blobToDataUrl(blob);
+           (Vercel rejects request bodies over 4.5 MB). Fliers request
+           format:'png' — PNG is preserved through the downscale (lossless
+           for print text) unless it still exceeds ~2.2M chars. */
+        async function blobToPersistedDataUrl(blob, format) {
+            if (!blob) return blobToDataUrl(blob);
+            // Correct a mislabeled blob type from the actual bytes.
+            try {
+                const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+                const trueMime = sniffImageMime(head);
+                if (trueMime && blob.type !== trueMime) {
+                    const buf = new Uint8Array(await blob.arrayBuffer());
+                    let bin = '';
+                    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+                    return 'data:' + trueMime + ';base64,' + btoa(bin);
+                }
+            } catch (e) { /* fall through to the type-based path */ }
+            if (blob.size <= 800000) return blobToDataUrl(blob);
             try {
                 const bmp = await createImageBitmap(blob);
                 const maxDim = 1600;
@@ -5692,8 +5720,14 @@
                 ctx.fillStyle = '#111114'; ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
                 if (bmp.close) { try { bmp.close(); } catch (e) {} }
-                let out = canvas.toDataURL('image/jpeg', 0.85);
-                if (out.length > 2200000) out = canvas.toDataURL('image/jpeg', 0.7);
+                let out;
+                if (format === 'png') {
+                    out = canvas.toDataURL('image/png');
+                    if (out.length > 2200000) out = canvas.toDataURL('image/jpeg', 0.85);
+                } else {
+                    out = canvas.toDataURL('image/jpeg', 0.85);
+                    if (out.length > 2200000) out = canvas.toDataURL('image/jpeg', 0.7);
+                }
                 return out;
             } catch (e) {
                 return blobToDataUrl(blob);
@@ -5703,8 +5737,9 @@
             opts = opts || {}; const w = opts.width || 1024, h = opts.height || 1024, seed = Math.floor(Math.random() * 999999);
             const signal = genController ? genController.signal : undefined;
             const model = opts.model || pickImageModel(opts.routeOn || prompt);
+            const fmt = opts.format === 'png' ? 'png' : (opts.format === 'jpeg' || opts.format === 'jpg' ? 'jpeg' : '');
             const renderWith = async modelId => {
-                const path = '/image/' + encodeURIComponent(prompt) + `?model=${encodeURIComponent(modelId)}&width=${w}&height=${h}&seed=${seed}&nologo=true`;
+                const path = '/image/' + encodeURIComponent(prompt) + `?model=${encodeURIComponent(modelId)}&width=${w}&height=${h}&seed=${seed}&nologo=true` + (fmt ? `&format=${fmt}` : '');
                 const res = await aiFetch(path, { method: 'GET', signal });
                 await aiResultOrThrow(res, 'image');
                 if (!res.ok) {
@@ -5715,13 +5750,16 @@
                 }
                 const blob = await res.blob();
                 if (!blob.type || !blob.type.startsWith('image')) throw new Error(modelNameOf(modelId) + ' returned a non-image response.');
-                const ext = blob.type.includes('svg') ? 'svg' : blob.type.includes('jpeg') ? 'jpg' : 'png';
                 const blobUrl = URL.createObjectURL(blob);
                 let url = blobUrl;
                 try {
-                    const persisted = await blobToPersistedDataUrl(blob);
+                    const persisted = await blobToPersistedDataUrl(blob, fmt);
                     if (persisted && String(persisted).indexOf('data:') === 0) { url = persisted; try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
                 } catch (e) {}
+                // Extension follows the ACTUAL persisted bytes (e.g. a PNG
+                // flier downscaled to JPEG downloads as .jpg, not .png) —
+                // never the requested format or a mislabeled blob type.
+                const ext = extOfImageUrl(url, blob);
                 return { url, mode: 'keyed', model: modelId, name: modelNameOf(modelId), ext };
             };
             let firstError;
@@ -6079,7 +6117,7 @@
                     const dims = pickFlyerDimensions(input);
                     showTyping('Designing your ' + dims.label + ' flier…');
                     const flyerPrompt = capImagePrompt(applyFlyerStyleGuide(input, dims));
-                    const img = await generateImageSmart(flyerPrompt, { width: dims.width, height: dims.height, routeOn: input, model: DEFAULT_IMAGE_MODEL });
+                    const img = await generateImageSmart(flyerPrompt, { width: dims.width, height: dims.height, routeOn: input, model: DEFAULT_IMAGE_MODEL, format: 'png' });
                     if (stoppedByUser) return;
                     addMessage('', false, { img: { t: 'img', title: (dims.id === 'a6' ? 'A6 Print Flier' : '1080×1080 Social Flier') + (img.name ? ' · ' + img.name : ''), url: img.url, prompt: input, spec: flyerPrompt, model: img.model, ext: img.ext } });
                 } else if (intent === 'picture') {
