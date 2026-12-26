@@ -27,17 +27,30 @@ module.exports = async (req, res) => {
     const flushPromise = new Promise(r => { settleFlush = r; });
     if (vercelWaitUntil) { try { vercelWaitUntil(flushPromise); } catch (e) {} }
     try {
-        const u = new URL(req.url, 'http://localhost');
-        let p = u.searchParams.get('p') || '';
-        if (!p) {
+        const rawUrl = String(req.url || '');
+        const qi = rawUrl.indexOf('?');
+        const rawPath = qi >= 0 ? rawUrl.slice(0, qi) : rawUrl;
+        if (rawPath.indexOf('/api/__') === 0) {
+            // Restore the pre-rewrite pathname. Prefer Vercel's own
+            // x-matched-path header; fall back to the ?p= capture (only
+            // when it is a plain segment). The query string is carried
+            // over BYTE-IDENTICAL (string surgery, no decode/re-encode
+            // round-trip — that round-trip corrupted nested params like
+            // /api/ai?path=%2Fimage%2F... on this runtime).
+            const u = new URL(rawUrl, 'http://localhost');
             const mp = String((req.headers && req.headers['x-matched-path']) || '');
-            if (mp.indexOf('/api/') === 0 && mp.indexOf('/api/__') !== 0) p = mp.slice('/api/'.length);
-        }
-        if (p && u.pathname.indexOf('/api/__') === 0) {
-            const rest = new URLSearchParams(u.searchParams);
-            rest.delete('p');
-            const qs = rest.toString();
-            req.url = '/api/' + String(p).replace(/^\/+/, '') + (qs ? '?' + qs : '');
+            let targetPath = '';
+            if (mp.indexOf('/api/') === 0 && mp.indexOf('/api/__') !== 0) targetPath = mp;
+            else {
+                const p = u.searchParams.get('p') || '';
+                if (/^[\w-]+$/.test(p)) targetPath = '/api/' + p;
+                else if (mp.indexOf('/api/') === 0) targetPath = mp;
+            }
+            if (targetPath) {
+                const rawQuery = qi >= 0 ? rawUrl.slice(qi + 1) : '';
+                const kept = rawQuery ? rawQuery.split('&').filter(seg => seg !== 'p' && seg.indexOf('p=') !== 0) : [];
+                req.url = targetPath + (kept.length ? '?' + kept.join('&') : '');
+            }
         }
     } catch (e) { /* keep original URL */ }
     try {
