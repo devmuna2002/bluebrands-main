@@ -797,7 +797,7 @@ async function proxyAi(req, res, url) {
                     body: lunaBody && lunaBody.length ? lunaBody : undefined,
                     signal: ac.signal
                 });
-                if (up.ok || (up.status !== 401 && up.status !== 402 && up.status !== 429 && up.status < 500)) {
+                if (up.ok || (up.status !== 401 && up.status !== 402 && up.status !== 404 && up.status !== 429 && up.status < 500)) {
                     await streamUp(up, 'openai', LUNA_MODEL);
                     return;
                 }
