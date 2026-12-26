@@ -468,6 +468,9 @@ const cleanKey = v => {
 };
 const OPENAI_KEY = cleanKey(process.env.OPENAI_API_KEY);
 const OPENAI_BASE = String(process.env.OPENAI_BASE_URL || 'https://api.openai.com').replace(/\/+$/, '').replace(/\/v1$/, '');
+/* Last upstream attempt outcomes (status codes + model ids only), surfaced
+   on /health to debug provider routing without log access. */
+const aiProbe = { lunaStatus: null, lunaModel: null, fallbackStatus: null, fallbackModel: null, at: null };
 const LUNA_MODEL = process.env.LUNA_MODEL || 'gpt-6-luna';
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2';
 const PRIMARY_AI_PROVIDER = String(process.env.PRIMARY_AI_PROVIDER || (OPENAI_KEY ? 'openai' : 'pollinations')).toLowerCase();
@@ -802,9 +805,11 @@ async function proxyAi(req, res, url) {
                     return;
                 }
                 console.warn('[luna] primary HTTP', up.status, '— falling back to Pollinations');
+                aiProbe.lunaStatus = up.status; aiProbe.lunaModel = LUNA_MODEL; aiProbe.at = new Date().toISOString();
                 try { if (up.body) await up.body.cancel(); } catch (e) {}
             } catch (e) {
                 if (done) return;
+                aiProbe.lunaStatus = 'network:' + ((e && e.message) || 'error').slice(0, 80); aiProbe.lunaModel = LUNA_MODEL; aiProbe.at = new Date().toISOString();
                 console.warn('[luna] primary unreachable — falling back to Pollinations:', e.message);
             }
         }
@@ -864,6 +869,7 @@ async function proxyAi(req, res, url) {
                 try { if (up.body) await up.body.cancel(); } catch (e) {}
                 continue;
             }
+            aiProbe.fallbackStatus = up.status; aiProbe.fallbackModel = activeModel; aiProbe.at = new Date().toISOString();
             await streamUp(up, 'pollinations', activeModel);
             return;
         }
@@ -2627,7 +2633,7 @@ const handler = async (req, res) => {
         if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
         await ensureSupabaseReady(); // one-time Supabase load/migrate before serving (no-op when unconfigured)
         if ((url.pathname === '/health' || url.pathname === '/api/__health') && (req.method === 'GET' || req.method === 'HEAD')) {
-            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded', ai: { lunaModel: LUNA_MODEL, openaiBaseHost: (() => { try { return new URL(OPENAI_BASE).host; } catch (e) { return OPENAI_BASE; } })() }, database: supabaseState.mode, supabase: { configured: SUPABASE_ON, ready: supabaseState.ready, projectRef: supabaseState.projectRef, keyKind: supabaseState.keyKind, transport: SUPABASE_ON && supabase ? supabase.transport() : null, table: supabase ? supabase.TABLE : null, lastSyncAt: supabaseState.lastSyncAt, lastError: supabaseState.lastError } });
+            return json(res, 200, { ok: true, service: 'blubrands', time: new Date().toISOString(), primaryProvider: OPENAI_KEY ? 'openai' : (polliEnvKeys().length ? 'pollinations' : 'none'), lunaConfigured: !!OPENAI_KEY, lunaModel: LUNA_MODEL, providerConfigured: !!(OPENAI_KEY || polliEnvKeys().length), killSwitchActive: (AI_KILL_SWITCH || !!(db.meta && db.meta.killSwitch)), canonical: true, budgetStatus: GLOBAL_BUDGET_USD > 0 ? (aiSpend().usd >= GLOBAL_BUDGET_USD ? 'exhausted' : 'ok') : 'unbounded', ai: { lunaModel: LUNA_MODEL, openaiBaseHost: (() => { try { return new URL(OPENAI_BASE).host; } catch (e) { return OPENAI_BASE; } })(), lastAttempt: aiProbe }, database: supabaseState.mode, supabase: { configured: SUPABASE_ON, ready: supabaseState.ready, projectRef: supabaseState.projectRef, keyKind: supabaseState.keyKind, transport: SUPABASE_ON && supabase ? supabase.transport() : null, table: supabase ? supabase.TABLE : null, lastSyncAt: supabaseState.lastSyncAt, lastError: supabaseState.lastError } });
         }
         if (url.pathname === '/website.zip' && (req.method === 'GET' || req.method === 'HEAD')) {
             return serveWebsiteZip(req, res);
