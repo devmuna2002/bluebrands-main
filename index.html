@@ -4262,9 +4262,12 @@
             el.style.color = paid ? '#4ade80' : 'var(--ink-2)';
             const sb = document.getElementById('sbPlanLine');
             if (sb) sb.textContent = (PLAN_LABELS_UI[planId] || planId) + ' · ' + usageState.chat + ' msgs · ' + usageState.image + ' imgs';
+            // Upgrade buttons stay VISIBLE on every plan (explicit product
+            // ask): Premium swaps the label to "Premium ✓" instead of hiding.
+            const upLabel = planId === 'premium' ? '<i class="bi bi-check-circle-fill"></i> Premium' : '<i class="bi bi-gem"></i> Upgrade';
             const up = document.getElementById('sbUpgradeBtn');
-            if (up) up.style.display = planId === 'premium' ? 'none' : '';
-            document.querySelectorAll('.js-upgrade-btn').forEach(el => { el.style.display = planId === 'premium' ? 'none' : ''; });
+            if (up) { up.style.display = ''; up.innerHTML = upLabel; }
+            document.querySelectorAll('.js-upgrade-btn').forEach(el => { el.style.display = ''; el.innerHTML = upLabel; });
         }
         function clearSession() {
             authToken = null; currentUser = null; isAuthenticated = false;
