@@ -601,10 +601,14 @@ async function fetchOpenAIImage(upstreamPath, signal) {
         const item = data && data.data && data.data[0];
         if (!item) continue;
         console.log('[luna-image] generated with ' + model);
-        if (item.b64_json) return { data: Buffer.from(item.b64_json, 'base64'), type: fmt === 'png' ? 'image/png' : 'image/jpeg', model };
+        const sniffType = (buf, fallback) => (buf && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)
+            ? 'image/png'
+            : (buf && buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : fallback);
+        const wantType = fmt === 'png' ? 'image/png' : 'image/jpeg';
+        if (item.b64_json) { const buf = Buffer.from(item.b64_json, 'base64'); return { data: buf, type: sniffType(buf, wantType), model }; }
         if (item.url) {
             const dl = await fetch(item.url, { signal: AbortSignal.timeout(30000) });
-            if (dl.ok) return { data: Buffer.from(await dl.arrayBuffer()), type: dl.headers.get('content-type') || (fmt === 'png' ? 'image/png' : 'image/jpeg'), model };
+            if (dl.ok) { const buf = Buffer.from(await dl.arrayBuffer()); return { data: buf, type: sniffType(buf, dl.headers.get('content-type') || wantType), model }; }
         }
     }
     return null;
@@ -1931,7 +1935,10 @@ async function handleApi(req, res, url) {
         const b = parseJson(await readBody(req));
         const kind = String(b.kind || 'doc');
         if (!['doc', 'style', 'media'].includes(kind)) return json(res, 400, { error: 'Invalid library item kind.' });
-        const item = { id: 'lib_' + crypto.randomBytes(6).toString('hex'), kind, title: String(b.title || 'Untitled').trim().slice(0, 120), content: String(b.content || '').slice(0, 20000), created_at: new Date().toISOString() };
+        // Media items carry data-URL images (~1-3 MB chars) — the old 20k cap
+        // decapitated every synced image. Docs/styles keep the tighter cap.
+        const contentCap = kind === 'media' ? 3500000 : 20000;
+        const item = { id: 'lib_' + crypto.randomBytes(6).toString('hex'), kind, title: String(b.title || 'Untitled').trim().slice(0, 120), content: String(b.content || '').slice(0, contentCap), created_at: new Date().toISOString() };
         db.library[user.email] = db.library[user.email] || [];
         db.library[user.email].unshift(item);
         saveDb();

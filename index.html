@@ -5627,10 +5627,11 @@
         }
         /* Persist EVERY generated image as a data URL so it survives reloads
            in chat + Library (blob: URLs die with the session). Images over
-           1.5 MB are downscaled to JPEG first so fliers/photos still fit
-           localStorage and conversation sync. */
+           800 KB are downscaled to JPEG first so fliers/photos still fit
+           localStorage (~5 MB total) and conversation sync payloads
+           (Vercel rejects request bodies over 4.5 MB). */
         async function blobToPersistedDataUrl(blob) {
-            if (!blob || blob.size <= 1500000) return blobToDataUrl(blob);
+            if (!blob || blob.size <= 800000) return blobToDataUrl(blob);
             try {
                 const bmp = await createImageBitmap(blob);
                 const maxDim = 1600;
@@ -6705,12 +6706,19 @@
             if (m.t === 'img') {
                 base.role = 'assistant';
                 base.text = m.text || m.title || m.prompt || '';
-                if (m.url) { base.images = [{ uri: m.url }]; base.attachmentUri = m.url; }
+                // Single copy of the (multi-MB) data URL: url + images[0].uri +
+                // attachmentUri tripled every sync payload past Vercel's 4.5MB
+                // body limit, so conversations with images never synced and
+                // Library stayed empty on other devices. Pull side restores url.
+                if (m.url) base.images = [{ uri: m.url }];
+                delete base.url; delete base.attachmentUri;
             } else if (m.t === 'user') {
                 base.role = 'user'; base.text = m.text || '';
                 if (Array.isArray(m.files) && m.files.length) {
                     const f0 = m.files[0];
-                    if (f0 && f0.data && String(f0.data).indexOf('data:image') === 0) { base.images = [{ uri: f0.data }]; base.attachmentUri = f0.data; }
+                    // Mobile reads user attachments from attachmentUri — keep
+                    // that single copy, drop the duplicate images[] entry.
+                    if (f0 && f0.data && String(f0.data).indexOf('data:image') === 0) { base.attachmentUri = f0.data; delete base.images; }
                     base.files = m.files.map(f => Object.assign({ name: f.name, kind: f.kind }, (f.data && String(f.data).length < 300000) ? { data: f.data } : {}));
                 }
             } else if (m.t === 'file') {
@@ -6719,7 +6727,7 @@
                 base.role = 'assistant'; base.text = m.name || 'Website';
             } else if (m.t === 'video') {
                 base.role = 'assistant'; base.text = m.title || 'Video';
-                if (m.url) base.images = [{ uri: m.url }];
+                if (m.url) { base.images = [{ uri: m.url }]; delete base.url; }
             } else {
                 base.role = 'assistant'; base.text = m.text || '';
             }
@@ -6727,6 +6735,13 @@
         }
         function deskFromServerMsg(m) {
             if (!m || typeof m !== 'object') return { t: 'text', text: String(m || '') };
+            // Synced img records carry the image only in images[0].uri (single
+            // copy — see deskToServerMsg); restore the local `url` field the
+            // renderer/collectLibrary expect.
+            if (m.t === 'img' && !m.url) {
+                const u = (Array.isArray(m.images) && m.images[0] && m.images[0].uri) || m.attachmentUri || '';
+                if (u) m.url = u;
+            }
             if (m.t) return m;
             const imgUri = (Array.isArray(m.images) && m.images[0] && m.images[0].uri) || m.attachmentUri || null;
             if (imgUri) return { t: 'img', url: imgUri, title: m.text || 'Generated image', prompt: '', ts: Date.now() };
@@ -6744,7 +6759,7 @@
                     if (deskSynced[s.id] === s.updated) return;
                     const payloadObj = { title: s.title || 'New chat', messages: s.msgs.map(deskToServerMsg), pinned: !!s.pinned, archived: !!s.archived, createdAt: s.createdAt || s.updated, updatedAt: s.updated };
                     const payload = JSON.stringify(payloadObj);
-                    if (payload.length > 7 * 1024 * 1024) return; // server cap is 8 MB/conversation; keep local-only
+                    if (payload.length > 4 * 1024 * 1024) return; // Vercel rejects bodies >4.5MB at the edge; keep local-only
                     deskSynced[s.id] = s.updated;
                     fetch('/api/conversations/' + encodeURIComponent(s.id), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken }, body: payload })
                         .then(r => { if (!r.ok) delete deskSynced[s.id]; })
