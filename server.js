@@ -575,23 +575,34 @@ async function fetchOpenAIImage(upstreamPath, signal) {
         body: JSON.stringify(payload),
         signal
     });
-    let imgRes = await tryImage({ model: OPENAI_IMAGE_MODEL, prompt, size, output_format: fmt });
-    if (imgRes.status === 400) {
-        const firstErr = await imgRes.text().catch(() => '');
-        console.warn('[luna-image] retrying square gpt-image-2:', firstErr.slice(0, 200));
-        imgRes = await tryImage({ model: 'gpt-image-2', prompt, size: '1024x1024' });
-    }
-    if (!imgRes.ok) {
-        console.error('[luna-image] OpenAI HTTP', imgRes.status, (await imgRes.text().catch(() => '')).slice(0, 300));
-        return null;
-    }
-    const data = await imgRes.json().catch(() => null);
-    const item = data && data.data && data.data[0];
-    if (!item) return null;
-    if (item.b64_json) return { data: Buffer.from(item.b64_json, 'base64'), type: fmt === 'png' ? 'image/png' : 'image/jpeg' };
-    if (item.url) {
-        const dl = await fetch(item.url, { signal: AbortSignal.timeout(30000) });
-        if (dl.ok) return { data: Buffer.from(await dl.arrayBuffer()), type: dl.headers.get('content-type') || (fmt === 'png' ? 'image/png' : 'image/jpeg') };
+    // Luna first (the platform model everywhere), then the configured
+    // image model, then the square gpt-image-2 shape that older
+    // OpenAI-compatible endpoints accept. Providers without Luna image
+    // support 400/404 the first attempt and we fall through cleanly.
+    const imageModels = [...new Set([LUNA_MODEL, OPENAI_IMAGE_MODEL, 'gpt-image-2'])];
+    for (let i = 0; i < imageModels.length; i++) {
+        const model = imageModels[i];
+        const last = i === imageModels.length - 1;
+        const payload = last && model === 'gpt-image-2'
+            ? { model, prompt, size: '1024x1024' }
+            : { model, prompt, size, output_format: fmt };
+        let imgRes;
+        try { imgRes = await tryImage(payload); }
+        catch (e) { console.warn('[luna-image] ' + model + ' unreachable:', e.message); continue; }
+        if (!imgRes.ok) {
+            const errText = await imgRes.text().catch(() => '');
+            console.warn('[luna-image] ' + model + ' HTTP ' + imgRes.status + ':', errText.slice(0, 200));
+            continue;
+        }
+        const data = await imgRes.json().catch(() => null);
+        const item = data && data.data && data.data[0];
+        if (!item) continue;
+        console.log('[luna-image] generated with ' + model);
+        if (item.b64_json) return { data: Buffer.from(item.b64_json, 'base64'), type: fmt === 'png' ? 'image/png' : 'image/jpeg', model };
+        if (item.url) {
+            const dl = await fetch(item.url, { signal: AbortSignal.timeout(30000) });
+            if (dl.ok) return { data: Buffer.from(await dl.arrayBuffer()), type: dl.headers.get('content-type') || (fmt === 'png' ? 'image/png' : 'image/jpeg'), model };
+        }
     }
     return null;
 }
@@ -699,6 +710,23 @@ async function proxyAi(req, res, url) {
         }
     }
 
+    // Image-generation body variants (POST /v1/images/generations):
+    // GPT-6 Luna first, configured image model second — same Luna-first
+    // policy as fetchOpenAIImage for the classic GET /image/ path.
+    const isImageGenPath = p.indexOf('/v1/images/generations') > -1;
+    const useOpenAIImages = isImageGenPath && req.method === 'POST' && !!OPENAI_KEY;
+    let lunaImageBody = null, cfgImageBody = null;
+    if (useOpenAIImages && body && body.length) {
+        try {
+            const j = JSON.parse(body.toString('utf8'));
+            if (j && typeof j === 'object' && j.prompt) {
+                const mk = m => { const v = Object.assign({}, j, { model: m }); delete v.response_format; return Buffer.from(JSON.stringify(v)); };
+                lunaImageBody = mk(LUNA_MODEL);
+                cfgImageBody = mk(OPENAI_IMAGE_MODEL);
+            }
+        } catch (e) { /* fall through to Pollinations with the original body */ }
+    }
+
     const timeoutMs = kind === 'image'
         ? Number(process.env.IMAGE_TIMEOUT_MS || 90000)
         : Number(process.env.CHAT_TIMEOUT_MS || 90000);
@@ -770,6 +798,34 @@ async function proxyAi(req, res, url) {
             } catch (e) {
                 if (done) return;
                 console.warn('[luna] primary unreachable — falling back to Pollinations:', e.message);
+            }
+        }
+
+        // 2b) GPT-6 Luna image generations primary (POST), configured image
+        // model second. Fall through to Pollinations on model/auth/rate/
+        // server/network failure.
+        if (useOpenAIImages && (lunaImageBody || cfgImageBody)) {
+            const attempts = [];
+            if (lunaImageBody) attempts.push({ body: lunaImageBody, model: LUNA_MODEL });
+            if (cfgImageBody && OPENAI_IMAGE_MODEL !== LUNA_MODEL) attempts.push({ body: cfgImageBody, model: OPENAI_IMAGE_MODEL });
+            for (const att of attempts) {
+                try {
+                    const up = await fetch(OPENAI_BASE + '/v1/images/generations', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENAI_KEY, Accept: req.headers.accept || 'application/json' },
+                        body: att.body,
+                        signal: ac.signal
+                    });
+                    if (up.ok || (up.status !== 400 && up.status !== 404 && up.status !== 401 && up.status !== 402 && up.status !== 429 && up.status < 500)) {
+                        await streamUp(up, 'openai', att.model);
+                        return;
+                    }
+                    console.warn('[luna-image] ' + att.model + ' generations HTTP ' + up.status + ' — trying next');
+                    try { if (up.body) await up.body.cancel(); } catch (e) {}
+                } catch (e) {
+                    if (done) return;
+                    console.warn('[luna-image] ' + att.model + ' generations unreachable:', e.message);
+                }
             }
         }
 

@@ -5469,14 +5469,16 @@
             throw errLast || new Error('Text generation failed');
         }
 
-        /* ---- Design task → model routing (Blubrands task table) ----
-           Church/corporate flyers → GPT Image 2 · business ads → Seedream 5 Pro
-           text-heavy posters → Ideogram V4 · realistic backgrounds → FLUX.2 Max
-           logos/vector → Recraft V4.1 · editing existing designs → FLUX Kontext Pro
-           Everything else → Nano Banana 3 (the studio default). Mode pills stay manual —
-           this only picks the image model for the picture that was asked for. */
-        const DEFAULT_IMAGE_MODEL = 'google/gemini-nano-banana-3';
+        /* ---- Image model: GPT-6 Luna everywhere ----
+           The server tries Luna first for every image generation (then the
+           configured image model, then Pollinations as last resort), so the
+           client always asks for Luna. The legacy names below only label
+           older chats; task-based routing to GPT Image 2 / Nano Banana /
+           Seedream etc. is retired. Editing an existing design (FLUX
+           Kontext edits endpoint) is unchanged. Mode pills stay manual. */
+        const DEFAULT_IMAGE_MODEL = 'gpt-6-luna';
         const IMAGE_MODEL_NAMES = {
+            'gpt-6-luna': 'GPT-6 Luna',
             'openai/gpt-image-2': 'GPT Image 2',
             'bytedance/seedream-5.0-pro': 'Seedream 5 Pro',
             'ideogram-ai/ideogram-v4-quality': 'Ideogram V4',
@@ -5494,8 +5496,8 @@
             { id: 'black-forest-labs/flux.2-max', re: /\b(background|backdrop|landscape|scenery|wallpaper|horizon|skyline|texture)\b/i }
         ];
         function pickImageModel(text) {
-            const t = String(text || '');
-            for (const r of IMAGE_TASK_RULES) if (r.re.test(t)) return r.id;
+            // Luna-first everywhere (server falls back gracefully if the
+            // provider does not serve images under the Luna model id).
             return DEFAULT_IMAGE_MODEL;
         }
         const modelNameOf = id => IMAGE_MODEL_NAMES[id] || id;
@@ -5681,7 +5683,7 @@
             // Image task routing stays primary; if that provider/model is temporarily
             // unavailable, retry once with a known capable model for the same visual task.
             const canRetry = !firstError.status || firstError.status === 400 || firstError.status === 408 || firstError.status === 422 || firstError.status === 429 || firstError.status >= 500;
-            const backup = model === 'openai/gpt-image-2' ? 'google/gemini-nano-banana-3' : 'bytedance/seedream-5.0-pro';
+            const backup = 'openai/gpt-image-2';
             if (canRetry && backup !== model) {
                 try { return await renderWith(backup); }
                 catch (e) {
@@ -6027,7 +6029,7 @@
                     const dims = pickFlyerDimensions(input);
                     showTyping('Designing your ' + dims.label + ' flier…');
                     const flyerPrompt = capImagePrompt(applyFlyerStyleGuide(input, dims));
-                    const img = await generateImageSmart(flyerPrompt, { width: dims.width, height: dims.height, routeOn: input, model: 'openai/gpt-image-2' });
+                    const img = await generateImageSmart(flyerPrompt, { width: dims.width, height: dims.height, routeOn: input, model: DEFAULT_IMAGE_MODEL });
                     if (stoppedByUser) return;
                     addMessage('', false, { img: { t: 'img', title: (dims.id === 'a6' ? 'A6 Print Flier' : '1080×1080 Social Flier') + (img.name ? ' · ' + img.name : ''), url: img.url, prompt: input, spec: flyerPrompt, model: img.model, ext: img.ext } });
                 } else if (intent === 'picture') {
