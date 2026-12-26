@@ -612,7 +612,11 @@ async function fetchOpenAIImage(upstreamPath, signal) {
 
 async function proxyAi(req, res, url) {
     const target = url.searchParams.get('target') || 'gen';
-    let p = url.searchParams.get('path') || '/';
+    // Vercel's catch-all injection can shadow our ?path= param with the
+    // captured segment (path=ai arrived first and broke /api/ai on prod).
+    // Prefer the first value that decodes to a path containing a slash.
+    const pathVals = url.searchParams.getAll('path');
+    let p = pathVals.find(v => { try { return decodeURIComponent(String(v).replace(/\+/g, ' ')).indexOf('/') > -1; } catch (e) { return false; } }) || pathVals[0] || '/';
     // The Vercel rewrite layer (vercel.json /api/:path* -> /api/__fn?p=...)
     // double-encodes the nested path param (%252Fimage%2Fcat) and/or strips
     // its leading slash (v1/models). Decode until absolute, then restore a

@@ -7,12 +7,16 @@
    local JSON file in BLUBRANDS_DATA_DIR (/tmp on Vercel) as cache.
    supabaseState.mode in GET /health reports which one is active.
 
-   Routing note: this project's `api/[...path].js` catch-all only matches
-   SINGLE-segment paths at the Vercel edge (/api/usage works,
-   /api/auth/login 404s NOT_FOUND before reaching the function). vercel.json
-   therefore rewrites multi-segment /api/* requests to /api/__fn?p=<path>;
-   below we restore the original /api/<path> URL before delegating, so
-   server.js routing sees exactly the path it would locally. */
+   Routing note: this project's catch-all only matches SINGLE-segment
+   paths at the Vercel edge (/api/usage works, /api/auth/login 404s
+   NOT_FOUND before reaching the function). vercel.json therefore rewrites
+   multi-segment /api/* requests to /api/__fn?p=<path>; below we restore
+   the original /api/<path> URL before delegating, so server.js routing
+   sees exactly the path it would locally.
+   The catch-all param is named `rest`, NOT `path`: Vercel injects the
+   captured segment as a query param literally named after it, and our
+   /api/ai endpoint uses ?path= for the upstream path — a `[...path]`
+   file would collide (Vercel's path=ai arrived first and shadowed it). */
 if (!process.env.BLUBRANDS_DATA_DIR) process.env.BLUBRANDS_DATA_DIR = '/tmp/blubrands-data';
 const handler = require('../server.js');
 let vercelWaitUntil = null;
