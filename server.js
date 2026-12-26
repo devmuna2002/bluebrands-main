@@ -470,7 +470,7 @@ const OPENAI_KEY = cleanKey(process.env.OPENAI_API_KEY);
 const OPENAI_BASE = String(process.env.OPENAI_BASE_URL || 'https://api.openai.com').replace(/\/+$/, '').replace(/\/v1$/, '');
 /* Last upstream attempt outcomes (status codes + model ids only), surfaced
    on /health to debug provider routing without log access. */
-const aiProbe = { lunaStatus: null, lunaModel: null, fallbackStatus: null, fallbackModel: null, at: null };
+const aiProbe = { lunaStatus: null, lunaModel: null, fallbackStatus: null, fallbackModel: null, at: null, p: null, target: null, isChatPath: null, useOpenAIChat: null };
 const LUNA_MODEL = process.env.LUNA_MODEL || 'gpt-6-luna';
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2';
 const PRIMARY_AI_PROVIDER = String(process.env.PRIMARY_AI_PROVIDER || (OPENAI_KEY ? 'openai' : 'pollinations')).toLowerCase();
@@ -641,6 +641,7 @@ async function proxyAi(req, res, url) {
     let usageHeaders = { 'X-Usage-Plan': user ? planOf(user) : 'signed-out' };
     const isChatPath = p.indexOf('/v1/chat/completions') > -1;
     const useOpenAIChat = isChatPath && req.method === 'POST' && !!OPENAI_KEY;
+    aiProbe.p = String(p).slice(0, 140); aiProbe.target = target; aiProbe.isChatPath = isChatPath; aiProbe.useOpenAIChat = useOpenAIChat; aiProbe.at = new Date().toISOString();
 
     if (kind) {
         if (!user) {
