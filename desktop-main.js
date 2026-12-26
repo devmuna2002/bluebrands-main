@@ -154,7 +154,7 @@ async function createWindow() {
         width: 1440,
         height: 900,
         minWidth: 390,
-        minHeight: 650,
+        minHeight: 540,
         fullscreen: false,
         fullscreenable: false,
         title: 'CODEXIS · Blubrands AI',

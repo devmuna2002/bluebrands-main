@@ -33,7 +33,7 @@
         body.desktop-app main > .wt-page:not(#chatSection) { display: none !important; }
         body.desktop-app { overflow: hidden !important; }
         body.desktop-app main { height: 100vh; display: block; }
-        body.desktop-app #chatSection { display: flex !important; height: 100vh !important; min-height: 650px; width: 100vw; max-width: none; padding: 0; border: 0; }
+        body.desktop-app #chatSection { display: flex !important; height: 100vh !important; min-height: 0; width: 100vw; max-width: none; padding: 0; border: 0; }
         body.desktop-app #chatSection .chat-section { width: 100%; max-width: none; height: 100vh; margin: 0; padding: 0; }
         body.desktop-app #chatSection .chat-container { width: 100%; max-width: none; height: 100vh; min-height: 100vh; grid-template-columns: 280px minmax(0, 1fr); border-radius: 0; box-shadow: none; }
         body.desktop-app #chatSection .chat-container.hide-sidebar { grid-template-columns: minmax(0, 1fr); }
@@ -50,7 +50,7 @@
         body.desktop-app .desktop-welcome {
             display: none; position: fixed; inset: 0; z-index: 100;
             grid-template-columns: 292px minmax(0, 1fr);
-            width: 100vw; height: 100vh; min-height: 650px;
+            width: 100vw; height: 100vh; min-height: 0;
             background: radial-gradient(900px 520px at 88% -10%, rgba(58, 38, 220, .20), transparent 60%), radial-gradient(760px 480px at -10% 108%, rgba(23, 0, 173, .26), transparent 62%), #050508;
             overflow: hidden; text-align: left;
         }
@@ -232,6 +232,19 @@
             border-right: 0 !important;
             padding: 14px 12px 14px 14px !important;
             gap: 6px;
+            overflow: hidden; /* history-list (flex:1, min-height:0) absorbs shrink so the footer stays pinned */
+        }
+        /* Short windows: Library compresses before the footer (plan + Upgrade + auth) is pushed out */
+        body.desktop-app #chatSection .sb-lib { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+        body.desktop-app #chatSection .sidebar-foot { flex: none; flex-direction: column; align-items: stretch; gap: 8px; }
+        body.desktop-app #chatSection .sb-plan { flex: none; width: 100%; box-sizing: border-box; padding-bottom: 6px; }
+        body.desktop-app #chatSection .sidebar-foot { padding-top: 6px; }
+        body.desktop-app #chatSection #sidebarAuthBtn { flex: none; width: 100%; box-sizing: border-box; }
+        body.desktop-app #chatSection #sidebarAuthBtn #sidebarAuthText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.desktop-app #chatSection .chat-sb-top { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+        body.desktop-app #chatSection .chat-sidebar { padding-bottom: 10px !important; }
+        @media (max-height: 800px) {
+            body.desktop-app .desktop-project-files { max-height: 80px; }
         }
         body.desktop-app .cx-sb-chrome {
             display: flex; align-items: center; justify-content: space-between;
@@ -245,9 +258,10 @@
         body.desktop-app .cx-traffic .cx-dot-y { background: #febc2e; }
         body.desktop-app .cx-traffic .cx-dot-g { background: #28c840; }
         /* Top-of-IDE Upgrade button, right beside the traffic-light dots */
-        body.desktop-app .cx-top-left { display: flex; align-items: center; gap: 12px; }
+        body.desktop-app .cx-top-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: none; }
+        body.desktop-app .cx-traffic { flex: none; }
         body.desktop-app .cx-top-upgrade {
-            display: inline-flex; align-items: center; gap: 6px;
+            display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none;
             padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(167, 139, 250, .55);
             background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 55%, #2a12cf 100%);
             color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
@@ -257,6 +271,8 @@
         body.desktop-app .cx-top-upgrade:hover { transform: translateY(-1px); filter: brightness(1.15); box-shadow: 0 4px 18px rgba(124, 58, 237, .6); }
         body.desktop-app .cx-top-upgrade:active { transform: translateY(0); }
         body.desktop-app .cx-top-upgrade i { font-size: 13px; }
+        /* Welcome-screen Upgrade (top-right, beside Account) — sized to match the account chip */
+        body.desktop-app .dw-upgrade { padding: 9px 16px; font-size: 13px; height: 35px; box-sizing: border-box; }
         body.desktop-app .cx-sb-collapse {
             width: 28px; height: 28px; border-radius: 7px; border: 0;
             background: transparent; color: #71717a; display: grid; place-items: center;
@@ -3095,6 +3111,7 @@
                         <span><b>CODEXIS Studio</b></span>
                     </div>
                     <div class="dw-chip-actions">
+                        <button class="cx-top-upgrade dw-upgrade js-upgrade-btn" id="dwUpgradeBtn" type="button" title="Upgrade your plan"><i class="bi bi-gem"></i> Upgrade</button>
                         <button class="sb-auth-btn dw-account" id="desktopWelcomeAccount" type="button">
                             <span class="sb-auth-dot" id="desktopWelcomeDot"></span><span>Account</span>
                         </button>
@@ -3152,7 +3169,7 @@
                         <div class="cx-only cx-sb-chrome">
                             <div class="cx-top-left">
                                 <div class="cx-traffic" aria-hidden="true"><span class="cx-dot-r"></span><span class="cx-dot-y"></span><span class="cx-dot-g"></span></div>
-                                <button class="cx-top-upgrade" id="cxTopUpgradeBtn" type="button" title="Upgrade your plan"><i class="bi bi-gem"></i> Upgrade</button>
+                                <button class="cx-top-upgrade js-upgrade-btn" id="cxTopUpgradeBtn" type="button" title="Upgrade your plan"><i class="bi bi-gem"></i> Upgrade</button>
                             </div>
                             <button class="cx-sb-collapse" id="cxSidebarCollapse" type="button" title="Toggle sidebar"><i class="bi bi-layout-sidebar"></i></button>
                         </div>
@@ -4247,8 +4264,7 @@
             if (sb) sb.textContent = (PLAN_LABELS_UI[planId] || planId) + ' · ' + usageState.chat + ' msgs · ' + usageState.image + ' imgs';
             const up = document.getElementById('sbUpgradeBtn');
             if (up) up.style.display = planId === 'premium' ? 'none' : '';
-            const topUp = document.getElementById('cxTopUpgradeBtn');
-            if (topUp) topUp.style.display = planId === 'premium' ? 'none' : '';
+            document.querySelectorAll('.js-upgrade-btn').forEach(el => { el.style.display = planId === 'premium' ? 'none' : ''; });
         }
         function clearSession() {
             authToken = null; currentUser = null; isAuthenticated = false;
@@ -4331,6 +4347,7 @@
         };
         document.getElementById('sbUpgradeBtn')?.addEventListener('click', openUpgrade);
         document.getElementById('cxTopUpgradeBtn')?.addEventListener('click', openUpgrade);
+        document.getElementById('dwUpgradeBtn')?.addEventListener('click', openUpgrade);
         document.getElementById('sbPlanLine')?.addEventListener('click', openUpgrade);
         document.getElementById('acctUpgradeBtn')?.addEventListener('click', () => { showSettings(false); openUpgrade(); });
         document.getElementById('acctHistoryBtn')?.addEventListener('click', () => { showSettings(false); if (typeof renderBilling === 'function') renderBilling(); try { openPop('popBilling'); } catch (e) {} });
